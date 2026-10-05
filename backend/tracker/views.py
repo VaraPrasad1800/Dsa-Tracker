@@ -12,7 +12,6 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.authtoken.models import Token
 from rest_framework.pagination import PageNumberPagination
 from django.core.exceptions import ValidationError as DjangoValidationError
 
@@ -22,7 +21,7 @@ from tracker.models import (
     Tag, Company, Problem, UserProblemProgress, ReviewHistory,
     DailyStat, UserStreak, StudyPlan, StudyPlanDay, UserProfile, Solution,
     Challenge, Achievement, Notification, InterviewSession,
-    InterviewProblem, DSAPattern, UserPoints, RefreshToken,
+    InterviewProblem, DSAPattern, UserPoints,
 )
 from tracker.serializers import (
     TagSerializer, CompanySerializer, ProblemSerializer, ProblemListSerializer,
@@ -47,7 +46,8 @@ from tracker.services.export import (
     export_user_progress_markdown,
     get_export_response
 )
-from tracker.authentication import generate_jwt_token, generate_jwt_tokens
+from rest_framework_simplejwt.tokens import RefreshToken as SimpleRefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 from tracker.services.email_service import (
     send_verification_email,
     send_password_reset_email,
@@ -1349,7 +1349,6 @@ class LoginView(APIView):
         if user.email:
             profile = get_or_create_profile(user)
             if not profile.is_email_verified:
-                # Accounts created before this change (seed users) are treated as verified
                 is_seed_user = user.username in ('demo_user', 'test_user')
                 if not is_seed_user:
                     return Response({
@@ -1358,8 +1357,9 @@ class LoginView(APIView):
                         'email': user.email,
                     }, status=status.HTTP_403_FORBIDDEN)
 
-        tokens = generate_jwt_tokens(user)
-        drf_token, _ = Token.objects.get_or_create(user=user)
+        refresh = SimpleRefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+        refresh_token = str(refresh)
 
         return Response({
             'message': 'Login successful.',
@@ -1368,10 +1368,9 @@ class LoginView(APIView):
                 'username': user.username,
                 'email': user.email,
             },
-            'access_token': tokens['access'],
-            'refresh_token': tokens['refresh'],
-            'jwt_token': tokens['access'],
-            'token': drf_token.key,
+            'access_token': access_token,
+            'refresh_token': refresh_token,
+            'jwt_token': access_token,
         }, status=status.HTTP_200_OK)
 
 
@@ -1594,16 +1593,15 @@ class LogoutView(APIView):
         responses={200: OpenApiResponse(description="Logged out successfully")},
     )
     def post(self, request):
-        refresh_token = (request.data.get('refresh_token') or '').strip()
+        refresh_token = (request.data.get('refresh_token') or request.data.get('refresh') or '').strip()
         if not refresh_token:
             return Response({'error': 'refresh_token is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        token_hash = hash_token(refresh_token)
-        token_record = RefreshToken.objects.filter(token_hash=token_hash).first()
-        if token_record:
-            token_record.revoked = True
-            token_record.revoked_at = timezone.now()
-            token_record.save(update_fields=['revoked', 'revoked_at'])
+        try:
+            token = SimpleRefreshToken(refresh_token)
+            token.blacklist()
+        except Exception:
+            pass
 
         return Response({'message': 'Logged out successfully.'}, status=status.HTTP_200_OK)
 
@@ -1622,48 +1620,37 @@ class RefreshTokenView(APIView):
         responses={200: OpenApiResponse(description="New access and refresh token pair")},
     )
     def post(self, request):
-        refresh_token = (request.data.get('refresh_token') or '').strip()
+        refresh_token = (request.data.get('refresh_token') or request.data.get('refresh') or '').strip()
         if not refresh_token:
             return Response({'error': 'refresh_token is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            from tracker.authentication import decode_jwt_token
-            payload = decode_jwt_token(refresh_token)
-        except Exception:
+            token = SimpleRefreshToken(refresh_token)
+            user_id = token.payload.get('user_id')
+            try:
+                user = User.objects.get(pk=user_id)
+                if not user.is_active:
+                    return Response({'error': 'Account is disabled.'}, status=status.HTTP_403_FORBIDDEN)
+            except User.DoesNotExist:
+                return Response({'error': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+            token.blacklist()
+            new_refresh = SimpleRefreshToken.for_user(user)
+            access_str = str(new_refresh.access_token)
+            refresh_str = str(new_refresh)
+
+            return Response({
+                'access': access_str,
+                'access_token': access_str,
+                'refresh': refresh_str,
+                'refresh_token': refresh_str,
+            }, status=status.HTTP_200_OK)
+        except TokenError as e:
+            return Response({
+                'error': f'Refresh token has been revoked, expired, or is invalid: {str(e)}'
+            }, status=status.HTTP_401_UNAUTHORIZED)
+        except Exception as e:
             return Response({'error': 'Invalid or expired refresh token.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        if payload.get('token_type') != 'refresh':
-            return Response({'error': 'Invalid token type: expected a refresh token.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        token_hash = hash_token(refresh_token)
-        token_record = RefreshToken.objects.filter(token_hash=token_hash).first()
-        if not token_record:
-            return Response({'error': 'Invalid or unknown refresh token.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        if token_record.revoked:
-            return Response({'error': 'Refresh token has been revoked.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        if token_record.expires_at <= timezone.now():
-            return Response({'error': 'Refresh token has expired.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        try:
-            user = User.objects.get(pk=payload.get('user_id'))
-        except User.DoesNotExist:
-            return Response({'error': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
-        if not user.is_active:
-            return Response({'error': 'Account is disabled.'}, status=status.HTTP_403_FORBIDDEN)
-
-        # Revoke the old refresh token upon rotation
-        token_record.revoked = True
-        token_record.revoked_at = timezone.now()
-        token_record.save(update_fields=['revoked', 'revoked_at'])
-
-        # Issue new tokens (which creates a new RefreshToken record)
-        tokens = generate_jwt_tokens(user)
-        return Response({
-            'access_token': tokens['access'],
-            'refresh_token': tokens['refresh'],
-        })
 
 
 # Export Progress Endpoint

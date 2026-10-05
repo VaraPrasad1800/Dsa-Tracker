@@ -95,16 +95,9 @@ def seed_achievements():
 @shared_task(name='tracker.tasks.cleanup_expired_tokens')
 def cleanup_expired_tokens():
     """
-    Delete expired or revoked refresh tokens older than 30 days.
+    Delete expired or blacklisted refresh tokens using SimpleJWT flushexpiredtokens.
     """
-    from datetime import timedelta
-    from django.utils import timezone
-    from django.db.models import Q
-    from tracker.models import RefreshToken
-
-    cutoff = timezone.now() - timedelta(days=30)
-    deleted_count, _ = RefreshToken.objects.filter(
-        Q(expires_at__lt=cutoff) | Q(revoked=True, revoked_at__lt=cutoff)
-    ).delete()
-    return f'Cleaned up {deleted_count} expired/revoked refresh tokens'
+    from django.core.management import call_command
+    call_command('flushexpiredtokens')
+    return 'Flushed expired tokens'
 

@@ -1,27 +1,18 @@
-from datetime import timedelta
 from django.core.management.base import BaseCommand
-from django.utils import timezone
-from django.db.models import Q
-from tracker.models import RefreshToken
+from django.core.management import call_command
 
 
 class Command(BaseCommand):
-    help = 'Clean up expired or revoked refresh tokens older than 30 days.'
+    help = 'Clean up expired or blacklisted refresh tokens using SimpleJWT flushexpiredtokens.'
 
     def add_arguments(self, parser):
         parser.add_argument(
             '--days',
             type=int,
             default=30,
-            help='Retention period in days for expired/revoked tokens (default: 30)'
+            help='Retention period in days (retained for backward compatibility)'
         )
 
     def handle(self, *args, **options):
-        days = options['days']
-        cutoff = timezone.now() - timedelta(days=days)
-        deleted_count, _ = RefreshToken.objects.filter(
-            Q(expires_at__lt=cutoff) | Q(revoked=True, revoked_at__lt=cutoff)
-        ).delete()
-        self.stdout.write(self.style.SUCCESS(
-            f'Successfully deleted {deleted_count} tokens older than {days} days.'
-        ))
+        call_command('flushexpiredtokens')
+        self.stdout.write(self.style.SUCCESS('Successfully flushed expired tokens.'))

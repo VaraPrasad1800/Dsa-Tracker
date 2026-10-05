@@ -78,7 +78,10 @@ class Command(BaseCommand):
         ))
 
         # 2. Define Strict Dependency Order
-        Token = apps.get_model('authtoken', 'Token')
+        try:
+            Token = apps.get_model('authtoken', 'Token')
+        except LookupError:
+            Token = None
         Tag = apps.get_model('tracker', 'Tag')
         Company = apps.get_model('tracker', 'Company')
         Achievement = apps.get_model('tracker', 'Achievement')
@@ -100,9 +103,10 @@ class Command(BaseCommand):
         ActivityEvent = apps.get_model('tracker', 'ActivityEvent')
 
         dependency_ordered_models = [
-            User,
-            Token,
-            Tag,
+            m for m in [
+                User,
+                Token,
+                Tag,
             Company,
             Achievement,
             UserPoints,
@@ -121,7 +125,7 @@ class Command(BaseCommand):
             ActivityEvent,
             ReviewHistory,
             InterviewProblem,
-        ]
+        ] if m is not None]
 
         # 3. Process Each Model with Resumable Batch Insertion
         self.stdout.write("\n=== STARTING RESUMABLE BATCH MIGRATION ===")

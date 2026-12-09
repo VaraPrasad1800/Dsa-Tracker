@@ -19,10 +19,9 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
     try {
       const res = await forgotPassword(email);
-      // Backend always returns the same message to avoid email enumeration.
       setSuccess(
         res.message ||
-        'If an account with that email exists, a password reset link has been sent.'
+          'If an account with that email exists, a password reset link has been sent.'
       );
     } catch (err) {
       setError(extractError(err));
@@ -33,8 +32,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout subtitle="We'll send you a reset link">
-      <h2 className="text-xl font-bold text-white mb-1">Forgot Password</h2>
-      <p className="text-sm text-slate-400 mb-6">
+      <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mb-1">Forgot Password</h2>
+      <p className="text-sm text-[var(--text-secondary)] mb-6">
         Enter the email linked to your account and we'll email you a reset link.
       </p>
 
@@ -53,13 +52,15 @@ export default function ForgotPasswordPage() {
             required
             autoComplete="email"
           />
-          <SubmitButton disabled={submitting}>{submitting ? 'Sending link…' : 'Send Reset Link'}</SubmitButton>
+          <SubmitButton disabled={submitting}>
+            {submitting ? 'Sending link…' : 'Send Reset Link'}
+          </SubmitButton>
         </form>
       )}
 
-      <div className="mt-6 text-center text-sm text-slate-400">
+      <div className="mt-6 text-center text-xs text-[var(--text-secondary)]">
         Remembered it?{' '}
-        <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+        <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
           Back to sign in
         </Link>
       </div>

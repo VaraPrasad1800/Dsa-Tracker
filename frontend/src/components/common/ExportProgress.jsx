@@ -21,7 +21,7 @@ export default function ExportProgress({ className = '', sidebarMode = false, co
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success(`Exported as ${format.toUpperCase()}! 📁`);
+      toast.success(`Exported progress as ${format.toUpperCase()}`);
     } catch (err) {
       console.error('Export failed:', err);
       toast.error('Export failed. Please try again.');
@@ -31,6 +31,32 @@ export default function ExportProgress({ className = '', sidebarMode = false, co
     }
   };
 
+  const menuItems = (
+    <>
+      <button
+        onClick={() => handleExport('json')}
+        className="w-full text-left px-3.5 py-2 text-xs transition-colors flex items-center gap-2 cursor-pointer hover:bg-[var(--bg-subtle)]"
+        style={{ color: 'var(--text-primary)' }}
+      >
+        <FileJson className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} /> JSON Format
+      </button>
+      <button
+        onClick={() => handleExport('csv')}
+        className="w-full text-left px-3.5 py-2 text-xs transition-colors flex items-center gap-2 cursor-pointer hover:bg-[var(--bg-subtle)]"
+        style={{ color: 'var(--text-primary)' }}
+      >
+        <FileSpreadsheet className="h-3.5 w-3.5" style={{ color: 'var(--success)' }} /> CSV Spreadsheet
+      </button>
+      <button
+        onClick={() => handleExport('markdown')}
+        className="w-full text-left px-3.5 py-2 text-xs transition-colors flex items-center gap-2 cursor-pointer hover:bg-[var(--bg-subtle)]"
+        style={{ color: 'var(--text-primary)' }}
+      >
+        <FileText className="h-3.5 w-3.5" style={{ color: 'var(--warning)' }} /> Markdown Notes
+      </button>
+    </>
+  );
+
   if (sidebarMode) {
     return (
       <div className="relative w-full">
@@ -38,39 +64,23 @@ export default function ExportProgress({ className = '', sidebarMode = false, co
           onClick={() => setIsOpen(!isOpen)}
           disabled={isExporting}
           title={collapsed ? 'Export progress data' : undefined}
-          className={`w-full flex items-center gap-3 transition-colors ${
-            collapsed ? 'justify-center' : ''
-          }`}
+          className={`w-full flex items-center gap-3 cursor-pointer ${collapsed ? 'justify-center' : ''}`}
         >
-          <Download className="h-4 w-4 shrink-0 text-slate-400" style={{ width: 16, height: 16 }} />
+          <Download className="h-4 w-4 shrink-0" style={{ width: 16, height: 16, color: 'var(--text-secondary)' }} />
           {!collapsed && (
-            <span className="text-sm whitespace-nowrap flex-1 text-left">
+            <span className="text-[13px] whitespace-nowrap flex-1 text-left">
               {isExporting ? 'Exporting...' : 'Export Data'}
             </span>
           )}
-          {!collapsed && <ChevronDown className="h-3.5 w-3.5 text-slate-500" />}
+          {!collapsed && <ChevronDown className="h-3.5 w-3.5" style={{ color: 'var(--text-muted)' }} />}
         </button>
 
         {isOpen && (
-          <div className="absolute left-full bottom-0 ml-2 w-48 glass-modal border border-white/[0.08] rounded-xl shadow-2xl py-1 z-50">
-            <button
-              onClick={() => handleExport('json')}
-              className="w-full text-left px-3.5 py-2 text-xs text-slate-200 hover:bg-white/[0.05] transition flex items-center gap-2"
-            >
-              <FileJson className="h-3.5 w-3.5 text-indigo-400" /> JSON Format
-            </button>
-            <button
-              onClick={() => handleExport('csv')}
-              className="w-full text-left px-3.5 py-2 text-xs text-slate-200 hover:bg-white/[0.05] transition flex items-center gap-2"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" /> CSV Spreadsheet
-            </button>
-            <button
-              onClick={() => handleExport('markdown')}
-              className="w-full text-left px-3.5 py-2 text-xs text-slate-200 hover:bg-white/[0.05] transition flex items-center gap-2"
-            >
-              <FileText className="h-3.5 w-3.5 text-amber-400" /> Markdown Notes
-            </button>
+          <div
+            className="absolute left-full bottom-0 ml-2 w-48 ds-modal rounded-xl py-1.5 z-50"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
+          >
+            {menuItems}
           </div>
         )}
       </div>
@@ -82,7 +92,7 @@ export default function ExportProgress({ className = '', sidebarMode = false, co
       <button
         onClick={() => setIsOpen(!isOpen)}
         disabled={isExporting}
-        className="btn-secondary text-xs px-3 py-1.5 flex items-center gap-2"
+        className="btn-secondary text-xs px-3 py-1.5"
       >
         <Download className="h-3.5 w-3.5" />
         <span>{isExporting ? 'Exporting...' : 'Export'}</span>
@@ -90,25 +100,8 @@ export default function ExportProgress({ className = '', sidebarMode = false, co
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 glass-modal border border-white/[0.08] rounded-xl shadow-2xl py-1 z-50">
-          <button
-            onClick={() => handleExport('json')}
-            className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.05] transition flex items-center gap-2"
-          >
-            <FileJson className="h-3.5 w-3.5 text-indigo-400" /> JSON Format
-          </button>
-          <button
-            onClick={() => handleExport('csv')}
-            className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.05] transition flex items-center gap-2"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" /> CSV Spreadsheet
-          </button>
-          <button
-            onClick={() => handleExport('markdown')}
-            className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.05] transition flex items-center gap-2"
-          >
-            <FileText className="h-3.5 w-3.5 text-amber-400" /> Markdown Notes
-          </button>
+        <div className="absolute right-0 mt-2 w-48 ds-modal rounded-xl py-1.5 z-50">
+          {menuItems}
         </div>
       )}
     </div>

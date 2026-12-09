@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Building2, ChevronRight, ChevronLeft, TrendingUp, Sparkles, X, Loader2 } from 'lucide-react';
+import { Building2, ChevronRight, ChevronLeft, TrendingUp, X, Loader2 } from 'lucide-react';
 import { problemsApi } from '../api/client';
 import EmptyState from '../components/common/EmptyState';
 import SearchBar from '../components/problems/SearchBar';
+import { EASE_OUT, EASE_SNAP } from '../components/common/MotionPrimitives';
 
 const PAGE_SIZE = 50;
 
@@ -15,7 +16,6 @@ export default function CompaniesPage({ onSelectCompany }) {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  // Debounce search input to avoid hitting API on every keystroke
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search.trim());
@@ -54,10 +54,10 @@ export default function CompaniesPage({ onSelectCompany }) {
 
   if (isLoading) {
     return (
-      <div className="py-6 max-w-7xl mx-auto">
+      <div className="py-6 sm:py-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="glass-card rounded-2xl p-5 h-44 skeleton" />
+            <div key={i} className="ds-card rounded-xl p-5 h-44 skeleton" />
           ))}
         </div>
       </div>
@@ -66,9 +66,11 @@ export default function CompaniesPage({ onSelectCompany }) {
 
   if (isError) {
     return (
-      <div className="py-6 max-w-7xl mx-auto">
-        <div className="glass-card border-rose-500/30 rounded-2xl p-8 text-center text-rose-300">
-          <p className="text-sm">Failed to load companies. Please check your connection and reload.</p>
+      <div className="py-6 sm:py-8">
+        <div className="ds-card rounded-xl p-8 text-center" style={{ borderColor: 'var(--danger-border)' }}>
+          <p className="text-sm" style={{ color: 'var(--danger)' }}>
+            Failed to load companies. Please check your connection and reload.
+          </p>
         </div>
       </div>
     );
@@ -78,62 +80,67 @@ export default function CompaniesPage({ onSelectCompany }) {
   const endIdx = Math.min(page * PAGE_SIZE, totalCount);
 
   return (
-    <div className="py-6 space-y-6 w-full">
+    <div className="py-6 sm:py-8 space-y-6 w-full">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-2">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Targeted Interview Prep</span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <Building2 className="h-7 w-7 text-indigo-400" />
-            Interview by Company
-          </h1>
-
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            {totalCount} tech giants & high-growth startups tracked — practice the exact problem sets each asks
-          </p>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
+        className="pb-6 border-b"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="ds-eyebrow flex items-center gap-2 mb-2">
+          <Building2 className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+          <span>Company Directory</span>
         </div>
-      </div>
 
-      {/* Search and Results Summary */}
+        <h1
+          className="font-display font-bold tracking-tight"
+          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.65rem)', lineHeight: 1.05 }}
+        >
+          Interview by Company
+        </h1>
+
+        <p className="text-sm mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+          {totalCount} tech giants &amp; high-growth startups tracked — practice the exact problem sets each asks
+        </p>
+      </motion.div>
+
+      {/* Search & Summary Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="w-full sm:max-w-md">
           <SearchBar
             value={search}
-            onChange={(val) => {
-              setSearch(val);
-            }}
-            onClear={() => {
-              setSearch('');
-            }}
+            onChange={(val) => setSearch(val)}
+            onClear={() => setSearch('')}
             placeholder="Search companies... (e.g. Google, Amazon, Meta)"
           />
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-slate-400 px-1">
+        <div className="flex items-center justify-between sm:justify-end gap-3 text-xs font-mono px-1" style={{ color: 'var(--text-secondary)' }}>
           {isFetching && (
-            <span className="flex items-center gap-1.5 text-indigo-400 text-xs font-medium">
+            <span className="flex items-center gap-1.5 font-medium" style={{ color: 'var(--accent)' }}>
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Updating...
             </span>
           )}
           {debouncedSearch ? (
             <span>
-              Found <strong className="text-white font-semibold">{totalCount}</strong> matching {totalCount === 1 ? 'company' : 'companies'}
+              Found <strong style={{ color: 'var(--text-primary)' }}>{totalCount}</strong> matching{' '}
+              {totalCount === 1 ? 'company' : 'companies'}
             </span>
           ) : (
             <span>
-              Showing <strong className="text-white font-semibold">{startIdx}–{endIdx}</strong> of <strong className="text-white font-semibold">{totalCount}</strong> companies
+              Showing <strong style={{ color: 'var(--text-primary)' }}>{startIdx}–{endIdx}</strong> of{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>{totalCount}</strong> companies
             </span>
           )}
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition cursor-pointer"
+              className="text-xs font-semibold hover:underline cursor-pointer"
+              style={{ color: 'var(--accent)' }}
             >
               Reset
             </button>
@@ -143,7 +150,7 @@ export default function CompaniesPage({ onSelectCompany }) {
 
       {/* Company Grid / Empty State */}
       {totalCount === 0 && !debouncedSearch ? (
-        <div className="glass-card rounded-2xl p-8 border border-white/[0.07]">
+        <div className="ds-card rounded-xl p-8">
           <EmptyState
             preset="noproblems"
             title="No companies tracked yet"
@@ -151,16 +158,18 @@ export default function CompaniesPage({ onSelectCompany }) {
           />
         </div>
       ) : companies.length === 0 ? (
-        <div className="glass-card rounded-2xl p-10 border border-white/[0.07] text-center space-y-3">
-          <Building2 className="h-10 w-10 text-slate-500 mx-auto" />
-          <h3 className="text-base font-semibold text-white">No companies found</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            No companies matching &quot;<span className="text-indigo-400 font-semibold">{search.trim()}</span>&quot;.
+        <div className="ds-card rounded-xl p-10 text-center space-y-3">
+          <Building2 className="h-10 w-10 mx-auto" style={{ color: 'var(--text-muted)' }} />
+          <h3 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+            No companies found
+          </h3>
+          <p className="text-xs max-w-sm mx-auto" style={{ color: 'var(--text-secondary)' }}>
+            No companies matching &quot;<span className="font-semibold" style={{ color: 'var(--accent)' }}>{search.trim()}</span>&quot;.
           </p>
           <button
             type="button"
             onClick={() => setSearch('')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300 hover:text-white border border-white/10 transition cursor-pointer"
+            className="btn-secondary text-xs px-3.5 py-2"
           >
             <X className="h-3.5 w-3.5" />
             Clear search
@@ -172,53 +181,72 @@ export default function CompaniesPage({ onSelectCompany }) {
             const solved = comp.user_progress?.solved || 0;
             const total = comp.problem_count || 0;
             const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
+            const monogram = (comp.name || '?').slice(0, 2).toUpperCase();
 
             return (
               <motion.button
                 key={comp.id}
-                initial={{ opacity: 0, y: 12 }}
+                type="button"
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, delay: Math.min(idx * 0.012, 0.25) }}
-                whileHover={{ y: -3 }}
+                transition={{ duration: 0.25, delay: Math.min(idx * 0.01, 0.2), ease: EASE_OUT }}
+                whileHover={{ y: -2 }}
                 onClick={() => handleSelectCompany(comp)}
-                className="group text-left glass-card rounded-2xl p-5 border border-white/[0.07] transition-all shadow-glass relative overflow-hidden flex flex-col justify-between cursor-pointer"
+                className="group text-left ds-card ds-card-interactive rounded-xl p-5 flex flex-col justify-between cursor-pointer"
               >
                 <div className="flex items-start justify-between">
-                  <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/20 border border-indigo-500/25 flex items-center justify-center shadow-[0_0_12px_rgba(99,102,241,0.2)]">
-                    <Building2 className="h-5 w-5 text-indigo-400" />
+                  <div
+                    className="h-10 w-10 rounded-lg border flex items-center justify-center font-mono text-xs font-bold tracking-wider"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    {monogram}
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-600 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all" />
+                  <ChevronRight
+                    className="h-4 w-4 group-hover:translate-x-1 transition-transform"
+                    style={{ color: 'var(--text-muted)' }}
+                  />
                 </div>
 
-                <div className="mt-4">
-                  <h3 className="font-bold text-white text-base group-hover:text-indigo-300 transition-colors">
+                <div className="mt-4 w-full">
+                  <h3
+                    className="font-display font-bold text-base group-hover:text-[var(--accent)] transition-colors truncate"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
                     {comp.name}
                   </h3>
 
-                  <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
+                  <div className="mt-2 flex items-center justify-between text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>
                     <span className="flex items-center gap-1">
-                      <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
+                      <TrendingUp className="h-3.5 w-3.5" style={{ color: 'var(--text-muted)' }} />
                       {total} problems
                     </span>
-                    <span className={solved > 0 ? 'text-emerald-400 font-semibold' : 'text-slate-500'}>
+                    <span
+                      className="font-semibold"
+                      style={{ color: solved > 0 ? 'var(--success)' : 'var(--text-muted)' }}
+                    >
                       {solved} solved
                     </span>
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="mt-3 h-2 rounded-full bg-black/40 overflow-hidden border border-white/[0.04]">
+                  <div
+                    className="mt-3 h-1.5 rounded-full overflow-hidden"
+                    style={{ backgroundColor: 'var(--bg-inset)' }}
+                  >
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        pct >= 100
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                          : pct >= 50
-                          ? 'bg-gradient-to-r from-indigo-500 to-violet-400'
-                          : 'bg-indigo-600/70'
-                      }`}
-                      style={{ width: `${pct}%` }}
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: pct >= 100 ? 'var(--success)' : 'var(--accent)',
+                      }}
                     />
                   </div>
-                  <div className="mt-1.5 text-[10px] text-slate-500 font-mono">{pct}% complete</div>
+                  <div className="mt-1.5 text-[10px] font-mono tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                    {pct}% complete
+                  </div>
                 </div>
               </motion.button>
             );
@@ -226,11 +254,15 @@ export default function CompaniesPage({ onSelectCompany }) {
         </div>
       )}
 
-      {/* Pagination Controls */}
+      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white/[0.06]">
-          <span className="text-xs text-slate-400">
-            Page <strong className="text-white font-semibold">{page}</strong> of <strong className="text-white font-semibold">{totalPages}</strong> ({totalCount} total companies)
+        <div
+          className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t font-mono text-xs"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+        >
+          <span>
+            Page <strong style={{ color: 'var(--text-primary)' }}>{page}</strong> of{' '}
+            <strong style={{ color: 'var(--text-primary)' }}>{totalPages}</strong> ({totalCount} total companies)
           </span>
 
           <div className="flex items-center gap-2">
@@ -238,13 +270,12 @@ export default function CompaniesPage({ onSelectCompany }) {
               type="button"
               disabled={page <= 1}
               onClick={() => handlePageChange(page - 1)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs font-semibold text-slate-300 hover:text-white hover:border-white/20 transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-40 disabled:pointer-events-none"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Previous</span>
             </button>
 
-            {/* Quick page jumps */}
             <div className="hidden sm:flex items-center gap-1">
               {Array.from({ length: totalPages }, (_, i) => i + 1)
                 .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
@@ -253,15 +284,15 @@ export default function CompaniesPage({ onSelectCompany }) {
                   const showEllipsis = prevP && p - prevP > 1;
                   return (
                     <React.Fragment key={p}>
-                      {showEllipsis && <span className="text-xs text-slate-600 px-1">...</span>}
+                      {showEllipsis && <span className="px-1" style={{ color: 'var(--text-muted)' }}>...</span>}
                       <button
                         type="button"
                         onClick={() => handlePageChange(p)}
-                        className={`h-7 min-w-7 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                          p === page
-                            ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
-                            : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'
-                        }`}
+                        className="h-7 min-w-7 px-2 rounded-md text-xs font-bold transition-colors cursor-pointer"
+                        style={{
+                          backgroundColor: p === page ? 'var(--accent)' : 'transparent',
+                          color: p === page ? 'var(--accent-ink)' : 'var(--text-secondary)',
+                        }}
                       >
                         {p}
                       </button>
@@ -274,7 +305,7 @@ export default function CompaniesPage({ onSelectCompany }) {
               type="button"
               disabled={page >= totalPages}
               onClick={() => handlePageChange(page + 1)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs font-semibold text-slate-300 hover:text-white hover:border-white/20 transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-40 disabled:pointer-events-none"
             >
               <span>Next</span>
               <ChevronRight className="h-4 w-4" />

@@ -80,7 +80,13 @@ class SendGridBackend(BaseEmailBackend):
                 self._send_single(message)
                 sent_count += 1
             except Exception as e:
-                logger.exception('[EMAIL DEBUG] Failed to send email to %s: %s', message.to, e)
+                sg_body = getattr(e, 'body', None)
+                logger.exception(
+                    '[EMAIL DEBUG] Failed to send email to %s: %s (body=%r)',
+                    message.to,
+                    e,
+                    sg_body,
+                )
                 if not self.fail_silently:
                     raise
         return sent_count

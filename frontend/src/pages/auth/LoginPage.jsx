@@ -17,7 +17,6 @@ export default function LoginPage() {
 
   const from = location.state?.from?.pathname || '/';
 
-  // If already logged in, go straight to the app.
   if (isAuthenticated) {
     return <Navigate to={from} replace />;
   }
@@ -44,19 +43,21 @@ export default function LoginPage() {
 
   return (
     <AuthLayout subtitle="Sign in to continue your preparation">
-      <h2 className="text-xl font-bold text-white mb-1">Welcome back</h2>
-      <p className="text-sm text-slate-400 mb-6">Log in to access your problem bank, review queue and analytics.</p>
+      <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mb-1">Welcome back</h2>
+      <p className="text-sm text-[var(--text-secondary)] mb-6">
+        Log in to access your problem bank, review queue, and analytics.
+      </p>
 
       <ErrorBanner message={error} />
 
       {unverifiedEmail && (
-        <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-sm">
+        <div className="mb-4 p-3 rounded-lg bg-[var(--warning-soft)] border border-[var(--warning-border)] text-[var(--warning)] text-xs">
           <div className="flex items-center justify-between gap-2">
             <span>Verify your email to enable login.</span>
             <Link
               to="/verify-email"
               state={{ email: unverifiedEmail }}
-              className="shrink-0 font-medium text-amber-300 hover:text-amber-200 underline"
+              className="shrink-0 font-semibold underline hover:opacity-80"
             >
               Verify now
             </Link>
@@ -85,16 +86,16 @@ export default function LoginPage() {
           autoComplete="current-password"
         />
         <div className="flex justify-end">
-          <Link to="/forgot-password" className="text-sm text-indigo-400 hover:text-indigo-300">
+          <Link to="/forgot-password" className="text-xs font-medium text-[var(--accent)] hover:underline">
             Forgot password?
           </Link>
         </div>
         <SubmitButton disabled={submitting}>{submitting ? 'Signing in…' : 'Sign In'}</SubmitButton>
       </form>
 
-      <div className="mt-6 text-center text-sm text-slate-400">
+      <div className="mt-6 text-center text-xs text-[var(--text-secondary)]">
         Don't have an account?{' '}
-        <Link to="/signup" className="font-medium text-indigo-400 hover:text-indigo-300">
+        <Link to="/signup" className="font-semibold text-[var(--accent)] hover:underline">
           Sign up
         </Link>
       </div>

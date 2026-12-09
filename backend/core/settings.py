@@ -167,11 +167,11 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.BasicAuthentication',
     ],
-    'DEFAULT_THROTTLE_CLASSES': [
+    'DEFAULT_THROTTLE_CLASSES': [] if (DEBUG or IS_TESTING) else [
         'rest_framework.throttling.UserRateThrottle',
     ],
     'DEFAULT_THROTTLE_RATES': {
-        'user': '120/hour',
+        'user': os.environ.get('DRF_USER_THROTTLE_RATE', '2000/hour' if DEBUG else '600/hour'),
     },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
@@ -221,14 +221,30 @@ LOGGING = {
     },
 }
 
-# Email configuration (SendGrid in production, console fallback for dev/test)
-# Auto-selects SendGrid when SENDGRID_API_KEY is set; otherwise uses the Django
-# console backend so local development and tests work without credentials.
-# In production (DEBUG=False), ALWAYS requires SendGridBackend.
+# Email configuration (SMTP, SendGrid in production, or console fallback for dev/test)
+# Priority when EMAIL_BACKEND is not explicitly set:
+#   1. SMTP when EMAIL_HOST / EMAIL_HOST_USER / EMAIL_HOST_PASSWORD are configured
+#   2. SendGrid when SENDGRID_API_KEY is configured
+#   3. Console backend in DEBUG mode (or SendGridBackend in DEBUG=False)
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY', '').strip()
-EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').strip()
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 'yes')
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
+
+if EMAIL_USE_SSL and 'EMAIL_USE_TLS' not in os.environ:
+    EMAIL_USE_TLS = False
+
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', '').strip()
 if not EMAIL_BACKEND:
-    if not DEBUG:
+    if EMAIL_HOST or EMAIL_HOST_USER or EMAIL_HOST_PASSWORD:
+        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+        if not EMAIL_HOST:
+            EMAIL_HOST = 'smtp.gmail.com'
+    elif not DEBUG:
         # In production, NEVER silently fall back to console backend
         EMAIL_BACKEND = 'tracker.email_backends.SendGridBackend'
     else:
@@ -237,7 +253,10 @@ if not EMAIL_BACKEND:
             else 'django.core.mail.backends.console.EmailBackend'
         )
 
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'DSA Tracker <no-reply@dsatracker.app>')
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL',
+    EMAIL_HOST_USER or 'DSA Tracker <no-reply@dsatracker.app>',
+)
 
 # Verification / reset token expiry (hours)
 EMAIL_VERIFICATION_EXPIRY_HOURS = int(os.environ.get('EMAIL_VERIFICATION_EXPIRY_HOURS', '24'))

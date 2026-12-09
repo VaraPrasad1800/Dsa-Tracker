@@ -1,5 +1,7 @@
 ﻿import React from 'react';
+import { motion } from 'framer-motion';
 import { X, Keyboard } from 'lucide-react';
+import { EASE_OUT } from '../common/MotionPrimitives';
 
 export default function KeyboardShortcutsModal({ isOpen, onClose }) {
   if (!isOpen) return null;
@@ -12,38 +14,56 @@ export default function KeyboardShortcutsModal({ isOpen, onClose }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-          <div className="flex items-center gap-2 text-white font-bold text-base">
-            <Keyboard className="h-5 w-5 text-indigo-400" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.22, ease: EASE_OUT }}
+        className="w-full max-w-md ds-modal rounded-2xl p-6 relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between pb-3.5 border-b border-[var(--border-default)] mb-4">
+          <div className="flex items-center gap-2 font-display text-[var(--text-primary)] font-bold text-base">
+            <Keyboard className="h-4 w-4 text-[var(--accent)]" />
             <span>Keyboard Shortcuts</span>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white p-1 rounded transition">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg transition-colors cursor-pointer"
+            aria-label="Close shortcuts guide"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-3 text-sm">
+        <div className="space-y-2.5 text-sm">
           {shortcuts.map((s, idx) => (
-            <div key={idx} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-              <span className="text-slate-300">{s.desc}</span>
-              <kbd className="px-2.5 py-1 rounded bg-slate-800 text-indigo-300 font-mono font-bold text-xs border border-slate-700">
+            <div
+              key={idx}
+              className="flex items-center justify-between gap-4 p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+            >
+              <span className="text-xs sm:text-sm text-[var(--text-secondary)]">{s.desc}</span>
+              <kbd className="ds-kbd px-2.5 py-1 text-xs text-[var(--accent)] shrink-0">
                 {s.key}
               </kbd>
             </div>
           ))}
         </div>
 
-        <div className="mt-6 text-center">
+        <div className="mt-6">
           <button
+            type="button"
             onClick={onClose}
-            className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl transition shadow-md shadow-indigo-600/20"
+            className="btn-primary w-full py-2.5 text-xs"
           >
             Got it
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

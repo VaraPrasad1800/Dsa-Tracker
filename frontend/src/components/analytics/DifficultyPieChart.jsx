@@ -1,14 +1,21 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { Award, Layers } from 'lucide-react';
+import { Award } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function DifficultyPieChart({ difficultyData }) {
+  const { theme } = useTheme();
+
   if (!difficultyData) return null;
 
+  const palette = theme === 'dark'
+    ? { easy: '#22C55E', medium: '#F59E0B', hard: '#FB7185' }
+    : { easy: '#15803D', medium: '#B45309', hard: '#BE123C' };
+
   const data = [
-    { name: 'Easy', solved: difficultyData.Easy?.solved || 0, total: difficultyData.Easy?.total || 0, color: '#10b981' },
-    { name: 'Medium', solved: difficultyData.Medium?.solved || 0, total: difficultyData.Medium?.total || 0, color: '#f59e0b' },
-    { name: 'Hard', solved: difficultyData.Hard?.solved || 0, total: difficultyData.Hard?.total || 0, color: '#f43f5e' },
+    { name: 'Easy', solved: difficultyData.Easy?.solved || 0, total: difficultyData.Easy?.total || 0, color: palette.easy },
+    { name: 'Medium', solved: difficultyData.Medium?.solved || 0, total: difficultyData.Medium?.total || 0, color: palette.medium },
+    { name: 'Hard', solved: difficultyData.Hard?.solved || 0, total: difficultyData.Hard?.total || 0, color: palette.hard },
   ];
 
   const totalSolved = data.reduce((acc, cur) => acc + cur.solved, 0);
@@ -17,12 +24,15 @@ export default function DifficultyPieChart({ difficultyData }) {
     if (active && payload && payload.length) {
       const d = payload[0].payload;
       return (
-        <div className="glass-modal p-3 rounded-xl border border-white/[0.08] text-xs space-y-1 shadow-xl">
+        <div
+          className="ds-modal p-3 rounded-lg text-xs space-y-1 font-mono"
+          style={{ borderColor: 'var(--border-default)' }}
+        >
           <div className="font-bold" style={{ color: d.color }}>{d.name}</div>
-          <div className="text-slate-200">
-            Solved: <span className="font-bold text-white">{d.solved}</span> / {d.total}
+          <div style={{ color: 'var(--text-primary)' }}>
+            Solved: <strong>{d.solved}</strong> / {d.total}
           </div>
-          <div className="text-slate-400">
+          <div style={{ color: 'var(--text-muted)' }}>
             Ratio: {d.total > 0 ? Math.round((d.solved / d.total) * 100) : 0}%
           </div>
         </div>
@@ -32,16 +42,18 @@ export default function DifficultyPieChart({ difficultyData }) {
   };
 
   return (
-    <div className="glass-card rounded-2xl p-6 border border-white/[0.07] flex flex-col justify-between h-full shadow-glass">
+    <div className="ds-card rounded-xl p-6 flex flex-col justify-between h-full">
       <div>
         <div className="flex items-center justify-between mb-1">
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <Award className="h-4 w-4 text-indigo-400" />
-            Difficulty Distribution
+          <h3 className="font-display text-base font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <Award className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <span>Difficulty Distribution</span>
           </h3>
-          <span className="text-[11px] text-slate-500 font-medium">LeetCode Tiers</span>
+          <span className="ds-eyebrow text-[10px]">Tiers</span>
         </div>
-        <p className="text-xs text-slate-400">Solved problem ratio across difficulty tiers</p>
+        <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+          Solved problem ratio across tiers
+        </p>
       </div>
 
       <div className="h-56 relative flex items-center justify-center my-2">
@@ -51,21 +63,14 @@ export default function DifficultyPieChart({ difficultyData }) {
               data={data}
               innerRadius={58}
               outerRadius={84}
-              paddingAngle={5}
+              paddingAngle={4}
               dataKey="solved"
               stroke="none"
-              animationBegin={100}
-              animationDuration={1000}
+              animationBegin={80}
+              animationDuration={800}
             >
               {data.map((entry, index) => (
-                <Cell
-                  key={`cell-${index}`}
-                  fill={entry.color}
-                  style={{
-                    filter: `drop-shadow(0 0 6px ${entry.color}40)`,
-                    outline: 'none',
-                  }}
-                />
+                <Cell key={`cell-${index}`} fill={entry.color} style={{ outline: 'none' }} />
               ))}
             </Pie>
             <Tooltip content={<CustomTooltip />} />
@@ -73,32 +78,32 @@ export default function DifficultyPieChart({ difficultyData }) {
         </ResponsiveContainer>
 
         <div className="absolute text-center pointer-events-none">
-          <div className="text-3xl font-black text-white tabular-nums">{totalSolved}</div>
-          <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mt-0.5">
-            Total Solved
+          <div className="font-display text-3xl font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+            {totalSolved}
           </div>
+          <div className="ds-eyebrow text-[9px] mt-0.5">Total Solved</div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 pt-4 border-t border-white/[0.06] text-center text-xs">
+      <div className="grid grid-cols-3 gap-2 pt-4 border-t text-center text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
         {data.map((d) => {
           const pct = d.total > 0 ? Math.round((d.solved / d.total) * 100) : 0;
           return (
             <div
               key={d.name}
-              className="p-2.5 rounded-xl border transition-all"
-              style={{
-                background: 'rgba(255, 255, 255, 0.02)',
-                borderColor: 'rgba(255, 255, 255, 0.05)',
-              }}
+              className="p-2.5 rounded-lg border"
+              style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
             >
-              <div className="font-bold text-[11px]" style={{ color: d.color }}>
+              <div className="font-mono font-bold text-[11px]" style={{ color: d.color }}>
                 {d.name}
               </div>
-              <div className="text-sm font-extrabold text-white mt-0.5">
-                {d.solved} <span className="text-[10px] text-slate-500 font-normal">/ {d.total}</span>
+              <div className="font-display text-sm font-bold mt-0.5 tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                {d.solved}{' '}
+                <span className="text-[10px] font-mono font-normal" style={{ color: 'var(--text-muted)' }}>
+                  / {d.total}
+                </span>
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">{pct}%</div>
+              <div className="text-[10px] font-mono mt-0.5" style={{ color: 'var(--text-muted)' }}>{pct}%</div>
             </div>
           );
         })}

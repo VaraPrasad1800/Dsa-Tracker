@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, CheckCheck, ExternalLink, X } from 'lucide-react';
+import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { notificationsApi } from '../../api/client';
 
 export default function NotificationCenter({ onNavigateTab }) {
@@ -19,7 +19,6 @@ export default function NotificationCenter({ onNavigateTab }) {
     zIndex: 9999,
   });
 
-  // Calculate clamped viewport-safe coordinates
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
@@ -28,24 +27,17 @@ export default function NotificationCenter({ onNavigateTab }) {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
-    // Constrain width to available viewport
     const width = Math.min(TARGET_WIDTH, viewportWidth - PADDING * 2);
 
-    // Horizontal placement:
-    // Try anchoring to the button's left edge (into the main screen area).
-    // If that would overflow the right viewport edge, anchor to the right.
     let left = rect.left;
     if (left + width > viewportWidth - PADDING) {
       left = rect.right - width;
     }
-    // Strictly clamp within viewport boundaries
     left = Math.max(PADDING, Math.min(left, viewportWidth - width - PADDING));
 
-    // Vertical placement:
     let top = rect.bottom + 8;
     let maxHeight = Math.min(540, viewportHeight - top - PADDING);
 
-    // If constrained below but has more room above:
     if (maxHeight < 220 && rect.top > viewportHeight - rect.bottom) {
       const spaceAbove = rect.top - PADDING - 8;
       maxHeight = Math.min(540, spaceAbove);
@@ -62,22 +54,17 @@ export default function NotificationCenter({ onNavigateTab }) {
     });
   }, []);
 
-  // Update position on open, resize, and scroll
   useEffect(() => {
     if (!isOpen) return;
-
     updatePosition();
-
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
-
     return () => {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
   }, [isOpen, updatePosition]);
 
-  // Close dropdown on outside click and Escape key
   useEffect(() => {
     if (!isOpen) return;
 
@@ -108,7 +95,6 @@ export default function NotificationCenter({ onNavigateTab }) {
     };
   }, [isOpen]);
 
-  // Poll notifications every 60 seconds
   const { data } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
@@ -154,11 +140,18 @@ export default function NotificationCenter({ onNavigateTab }) {
         aria-label="Notifications"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        className="relative p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] transition flex items-center justify-center cursor-pointer"
+        className="relative p-2 rounded-lg transition-colors flex items-center justify-center cursor-pointer"
+        style={{
+          color: isOpen ? 'var(--accent)' : 'var(--text-secondary)',
+          backgroundColor: isOpen ? 'var(--accent-soft)' : 'transparent',
+        }}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 h-4 min-w-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-sm animate-pulse">
+          <span
+            className="absolute top-0.5 right-0.5 h-4 min-w-4 px-1 rounded-full text-[9px] font-mono font-bold flex items-center justify-center leading-none"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+          >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -177,14 +170,28 @@ export default function NotificationCenter({ onNavigateTab }) {
               width: `${panelStyle.width}px`,
               maxHeight: `${panelStyle.maxHeight}px`,
               zIndex: panelStyle.zIndex,
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-default)',
+              boxShadow: 'var(--shadow-lg)',
+              color: 'var(--text-primary)',
             }}
-            className="flex flex-col rounded-2xl bg-slate-900/95 backdrop-blur-2xl border border-white/10 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            className="flex flex-col rounded-xl overflow-hidden"
           >
-            <div className="p-3.5 sm:p-4 border-b border-white/[0.08] flex items-center justify-between shrink-0 bg-slate-950/40">
+            <div
+              className="p-3.5 sm:p-4 border-b flex items-center justify-between shrink-0"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}
+            >
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-sm text-white">Notifications</span>
+                <span className="font-display font-semibold text-sm">Notifications</span>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-medium border border-indigo-500/30">
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      color: 'var(--accent)',
+                      borderColor: 'var(--accent-border)',
+                    }}
+                  >
                     {unreadCount} new
                   </span>
                 )}
@@ -192,7 +199,8 @@ export default function NotificationCenter({ onNavigateTab }) {
               {unreadCount > 0 && (
                 <button
                   onClick={() => markAllReadMutation.mutate()}
-                  className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition cursor-pointer"
+                  className="text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                  style={{ color: 'var(--accent)' }}
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
                   Mark all read
@@ -200,9 +208,9 @@ export default function NotificationCenter({ onNavigateTab }) {
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-white/[0.04]">
+            <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
               {notifications.length === 0 ? (
-                <div className="py-10 text-center text-slate-500 text-xs">
+                <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
                   No notifications right now
                 </div>
               ) : (
@@ -210,26 +218,31 @@ export default function NotificationCenter({ onNavigateTab }) {
                   <div
                     key={n.id}
                     onClick={() => handleNotificationClick(n)}
-                    className={`p-3.5 text-left cursor-pointer transition flex items-start gap-3 hover:bg-white/[0.04] ${
-                      !n.is_read ? 'bg-indigo-500/[0.06]' : ''
-                    }`}
+                    className="p-3.5 text-left cursor-pointer transition-colors flex items-start gap-3"
+                    style={{
+                      backgroundColor: !n.is_read ? 'var(--accent-soft)' : 'transparent',
+                      borderColor: 'var(--border-subtle)',
+                    }}
                   >
                     <div
-                      className={`h-2 w-2 rounded-full mt-1.5 shrink-0 ${
-                        !n.is_read ? 'bg-indigo-400' : 'bg-transparent'
-                      }`}
+                      className="h-2 w-2 rounded-full mt-1.5 shrink-0"
+                      style={{ backgroundColor: !n.is_read ? 'var(--accent)' : 'transparent' }}
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-semibold text-slate-200 truncate">{n.title}</div>
+                      <div className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                        {n.title}
+                      </div>
                       {n.body && (
-                        <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">{n.body}</div>
+                        <div className="text-[11px] mt-0.5 line-clamp-2" style={{ color: 'var(--text-secondary)' }}>
+                          {n.body}
+                        </div>
                       )}
-                      <div className="text-[10px] text-slate-500 mt-1 font-mono">
+                      <div className="text-[10px] mt-1 font-mono" style={{ color: 'var(--text-muted)' }}>
                         {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </div>
                     </div>
                     {n.action_url && (
-                      <ExternalLink className="h-3.5 w-3.5 text-slate-500 mt-1 shrink-0" />
+                      <ExternalLink className="h-3.5 w-3.5 mt-1 shrink-0" style={{ color: 'var(--text-muted)' }} />
                     )}
                   </div>
                 ))

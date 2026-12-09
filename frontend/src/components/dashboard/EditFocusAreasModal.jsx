@@ -1,8 +1,10 @@
 ﻿import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, X, Check, AlertCircle, RotateCcw, Target, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Search, X, Check, RotateCcw, Target } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { problemsApi, focusTopicsApi } from '../../api/client';
+import { EASE_OUT } from '../common/MotionPrimitives';
 
 export default function EditFocusAreasModal({ isOpen, onClose }) {
   const queryClient = useQueryClient();
@@ -34,7 +36,6 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
   // Initialize selected IDs when data loads
   React.useEffect(() => {
     if (isOpen && focusData?.focus_topics && !hasInitialized) {
-      // If user had custom focus topics, preselect them
       if (focusData.is_custom) {
         setSelectedIds(focusData.focus_topics.map((t) => t.id));
       } else {
@@ -109,41 +110,49 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-      <div className="bg-slate-900 border border-white/10 rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
+        className="ds-modal rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-slate-950/70 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)]">
               <Target className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white tracking-tight">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)] tracking-tight">
                 Customize Focus Areas
               </h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Target up to 5 specific topics to track and practice on your dashboard.
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Target up to 5 specific topics to track on your dashboard.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition cursor-pointer"
+            aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Selected Badges Bar */}
-        <div className="px-5 py-3 border-b border-white/[0.06] bg-slate-950/30 shrink-0">
+        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] shrink-0">
           <div className="flex items-center justify-between text-xs mb-2">
-            <span className="font-semibold text-slate-300">
-              Selected Focus Areas
-            </span>
+            <span className="ds-eyebrow text-[10px]">Selected Focus Areas</span>
             <span
-              className={`font-mono font-bold ${
-                selectedIds.length === 5 ? 'text-amber-400' : 'text-indigo-400'
+              className={`font-mono font-bold tabular-nums ${
+                selectedIds.length === 5 ? 'text-[var(--warning)]' : 'text-[var(--accent)]'
               }`}
             >
               {selectedIds.length} / 5 selected
@@ -155,50 +164,51 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
               selectedTagObjects.map((tag) => (
                 <span
                   key={tag.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]"
                 >
                   <span>{tag.name}</span>
                   <button
                     type="button"
                     onClick={() => handleToggle(tag.id)}
-                    className="hover:text-white text-indigo-400/80 transition"
+                    className="hover:opacity-75 transition cursor-pointer"
+                    aria-label={`Remove ${tag.name}`}
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </span>
               ))
             ) : (
-              <span className="text-xs text-slate-500 italic">
-                No custom topics chosen yet. Automatic weak topics are used by default.
+              <span className="text-xs text-[var(--text-muted)] italic">
+                No custom topics chosen. Automatic weak-topic detection is active.
               </span>
             )}
           </div>
         </div>
 
         {/* Search Filter */}
-        <div className="px-5 py-3 border-b border-white/[0.06] bg-slate-900 shrink-0">
+        <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search topics (e.g. Dynamic Programming, Trees, Graphs)..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-800/80 border border-white/10 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+              className="ds-input pl-9 pr-3 py-2 text-xs"
             />
           </div>
         </div>
 
         {/* Topics List */}
-        <div className="flex-1 p-5 overflow-y-auto space-y-1.5">
+        <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-1.5 bg-[var(--bg-surface)]">
           {loadingTags || loadingFocus ? (
-            <div className="space-y-2 py-4">
+            <div className="space-y-2 py-2">
               {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-10 rounded-xl bg-slate-800/50 animate-pulse" />
+                <div key={i} className="skeleton h-11 rounded-lg" />
               ))}
             </div>
           ) : filteredTags.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-500">
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
               No matching topics found for "{search}".
             </div>
           ) : (
@@ -215,20 +225,20 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
                   type="button"
                   disabled={isMaxReached}
                   onClick={() => handleToggle(tag.id)}
-                  className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left transition ${
+                  className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-left transition-colors ${
                     isSelected
-                      ? 'bg-indigo-500/15 border-indigo-500/40 text-white shadow-sm'
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--text-primary)] cursor-pointer'
                       : isMaxReached
-                      ? 'opacity-40 cursor-not-allowed border-white/5 bg-slate-900/40 text-slate-500'
-                      : 'border-white/5 bg-slate-950/40 hover:bg-slate-800/50 text-slate-300'
+                        ? 'opacity-40 cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] cursor-pointer'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition ${
+                      className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition ${
                         isSelected
-                          ? 'bg-indigo-600 border-indigo-500 text-white'
-                          : 'border-white/20 bg-slate-900'
+                          ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-ink)]'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                       }`}
                     >
                       {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -236,7 +246,7 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
 
                     <div className="truncate">
                       <div className="text-xs font-semibold truncate">{tag.name}</div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                         {totalCount} problems • {solvedCount} solved ({pct}%)
                       </div>
                     </div>
@@ -244,10 +254,8 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
 
                   <div className="text-[11px] font-mono shrink-0 ml-3 text-right">
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
-                        pct < 50
-                          ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                          : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
+                        pct < 50 ? 'badge-hard' : 'badge-easy'
                       }`}
                     >
                       {pct}% solved
@@ -260,13 +268,13 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-white/10 bg-slate-950/70 shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 border-t border-[var(--border-default)] bg-[var(--bg-subtle)] shrink-0">
           <button
             type="button"
             onClick={handleResetToAuto}
             disabled={saveMutation.isPending}
             title="Clear manual selection and use automatic weak topic algorithm"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-white/5 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset to Auto</span>
@@ -277,7 +285,7 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
               type="button"
               onClick={onClose}
               disabled={saveMutation.isPending}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"
+              className="btn-secondary py-1.5 px-3.5 text-xs"
             >
               Cancel
             </button>
@@ -285,13 +293,13 @@ export default function EditFocusAreasModal({ isOpen, onClose }) {
               type="button"
               onClick={handleSave}
               disabled={saveMutation.isPending}
-              className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white text-xs font-bold shadow-lg shadow-indigo-500/20 hover:brightness-110 transition disabled:opacity-50"
+              className="btn-primary py-1.5 px-4 text-xs"
             >
               {saveMutation.isPending ? 'Saving...' : 'Save Focus Areas'}
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

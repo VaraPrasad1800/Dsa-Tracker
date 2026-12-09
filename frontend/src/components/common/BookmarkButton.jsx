@@ -3,20 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { bookmarksApi } from '../../api/client';
 
-/**
- * Star toggle for bookmarking a problem. Optimistic local state, rolls back
- * on error, and invalidates problem/company queries so lists stay in sync.
- *
- * Props:
- *   problemId – the problem UUID
- *   bookmarked – current server-side bookmark state
- *   className – extra classes for the button (sizing, etc.)
- */
 export default function BookmarkButton({ problemId, bookmarked = false, className = '' }) {
   const queryClient = useQueryClient();
   const [isBookmarked, setIsBookmarked] = useState(bookmarked);
 
-  // Keep local state in sync when the prop changes after a refetch.
   useEffect(() => {
     setIsBookmarked(bookmarked);
   }, [bookmarked]);
@@ -24,10 +14,10 @@ export default function BookmarkButton({ problemId, bookmarked = false, classNam
   const toggleMutation = useMutation({
     mutationFn: () => bookmarksApi.toggle(problemId),
     onMutate: () => {
-      setIsBookmarked((prev) => !prev); // optimistic
+      setIsBookmarked((prev) => !prev);
     },
     onError: () => {
-      setIsBookmarked((prev) => !prev); // roll back
+      setIsBookmarked((prev) => !prev);
     },
     onSuccess: (res) => {
       setIsBookmarked(res.data.bookmarked);
@@ -43,15 +33,16 @@ export default function BookmarkButton({ problemId, bookmarked = false, classNam
         e.stopPropagation();
         toggleMutation.mutate();
       }}
-      className={`transition ${className}`}
+      className={`transition-transform active:scale-90 cursor-pointer ${className}`}
       title={isBookmarked ? 'Remove bookmark' : 'Bookmark this problem'}
+      aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark problem'}
     >
       <Star
-        className={`h-3.5 w-3.5 transition ${
-          isBookmarked
-            ? 'fill-amber-400 text-amber-400'
-            : 'text-slate-500 hover:text-amber-400'
-        }`}
+        className="h-3.5 w-3.5 transition-colors"
+        style={{
+          color: isBookmarked ? 'var(--warning)' : 'var(--text-muted)',
+          fill: isBookmarked ? 'var(--warning)' : 'transparent',
+        }}
       />
     </button>
   );

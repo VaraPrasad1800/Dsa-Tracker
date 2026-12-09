@@ -23,7 +23,7 @@ export default function SignupPage() {
       const res = await signup({ username, email, password });
       setSuccess(
         res.message ||
-        'Account created! Check your email to verify your account before logging in.'
+          'Account created! Check your email to verify your account before logging in.'
       );
     } catch (err) {
       setError(extractError(err));
@@ -34,15 +34,17 @@ export default function SignupPage() {
 
   return (
     <AuthLayout subtitle="Create your free account">
-      <h2 className="text-xl font-bold text-white mb-1">Create Account</h2>
-      <p className="text-sm text-slate-400 mb-6">You'll receive a verification email before you can log in.</p>
+      <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mb-1">Create Account</h2>
+      <p className="text-sm text-[var(--text-secondary)] mb-6">
+        You'll receive a verification email before you can log in.
+      </p>
 
       <ErrorBanner message={error} />
       <SuccessBanner message={success} />
 
       {success ? (
-        <div className="mt-4 text-sm text-slate-300">
-          <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+        <div className="mt-4 text-sm text-[var(--text-primary)]">
+          <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
             Go to Sign In →
           </Link>
         </div>
@@ -78,13 +80,15 @@ export default function SignupPage() {
             autoComplete="new-password"
             hint="At least 8 characters, can't be entirely numeric."
           />
-          <SubmitButton disabled={submitting}>{submitting ? 'Creating account…' : 'Create Account'}</SubmitButton>
+          <SubmitButton disabled={submitting}>
+            {submitting ? 'Creating account…' : 'Create Account'}
+          </SubmitButton>
         </form>
       )}
 
-      <div className="mt-6 text-center text-sm text-slate-400">
+      <div className="mt-6 text-center text-xs text-[var(--text-secondary)]">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+        <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
           Sign in
         </Link>
       </div>

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Trophy,
   Clock,
   Plus,
   CheckCircle2,
-  AlertCircle,
   XCircle,
   Timer,
   Target,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { challengesApi, pointsApi, problemsApi } from '../api/client';
+import { RevealSection, EASE_OUT, EASE_SNAP } from '../components/common/MotionPrimitives';
 
 export default function ChallengesPage({ onSolve }) {
   const queryClient = useQueryClient();
@@ -50,7 +51,7 @@ export default function ChallengesPage({ onSolve }) {
       const res = await challengesApi.getChallenges();
       return res.data;
     },
-    refetchInterval: 15000, // auto-refresh active challenges
+    refetchInterval: 15000,
   });
 
   // Fetch points summary
@@ -128,89 +129,127 @@ export default function ChallengesPage({ onSolve }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-6 space-y-6">
-      {/* Header & Points Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 backdrop-blur-md p-6 rounded-3xl border border-white/[0.08]">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2.5">
-            <Trophy className="h-6 w-6 text-amber-400" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+      {/* Editorial Header & Points Telemetry */}
+      <RevealSection className="ds-card rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="flex items-center gap-2 ds-eyebrow">
+            <Trophy className="h-3.5 w-3.5 text-[var(--warning)]" />
+            <span>Timed Sprints & Benchmarks</span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             DSA Challenges & Targets
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Set specific targets and deadlines to earn bonus points and level up.
+          <p className="text-sm text-[var(--text-secondary)]">
+            Commit to scoped problem sprints under explicit deadlines to sharpen execution speed and earn bonus points.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           {userPoints && (
-            <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 font-semibold text-sm">
-              <Zap className="h-4 w-4" />
-              <span>{userPoints.total} Points</span>
-              <span className="text-xs text-slate-400 font-normal">({userPoints.challenge_points} from challenges)</span>
+            <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[var(--warning-soft)] border border-[var(--warning-border)]">
+              <Zap className="h-4 w-4 text-[var(--warning)] shrink-0" />
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                  {userPoints.total} pts
+                </span>
+                <span className="text-xs text-[var(--text-muted)] font-mono">
+                  ({userPoints.challenge_points} challenge)
+                </span>
+              </div>
             </div>
           )}
 
           <button
+            type="button"
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 hover:brightness-110 transition"
+            className="btn-primary rounded-xl"
           >
             <Plus className="h-4 w-4" />
-            New Challenge
+            <span>New Challenge</span>
           </button>
         </div>
-      </div>
+      </RevealSection>
 
       {/* Active Challenges */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <Timer className="h-5 w-5 text-indigo-400" />
-          Active Challenges ({activeChallenges.length})
-        </h2>
+      <section className="space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <Timer className="h-4 w-4 text-[var(--accent)]" />
+            <span>Active Challenges</span>
+            <span className="ml-1 px-2 py-0.5 rounded-md font-mono text-xs bg-[var(--bg-subtle)] border border-[var(--border-default)] text-[var(--text-secondary)] tabular-nums">
+              {activeChallenges.length}
+            </span>
+          </h2>
+        </div>
 
         {isLoading ? (
-          <div className="text-slate-500 text-sm">Loading challenges...</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="ds-card rounded-2xl p-5 space-y-4">
+                <div className="skeleton h-5 w-2/3" />
+                <div className="skeleton h-3 w-1/2" />
+                <div className="skeleton h-2 w-full" />
+              </div>
+            ))}
+          </div>
         ) : activeChallenges.length === 0 ? (
-          <div className="bg-slate-900/40 rounded-2xl p-8 border border-white/[0.06] text-center space-y-3">
-            <Target className="h-10 w-10 text-slate-600 mx-auto" />
-            <div className="text-slate-300 font-medium">No active challenges right now</div>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Create a challenge to push your skills, earn bonus points, and prepare for interviews under time pressure.
-            </p>
+          <div className="ds-card ds-dot-grid rounded-2xl p-10 text-center space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-default)] flex items-center justify-center mx-auto">
+              <Target className="h-5 w-5 text-[var(--accent)]" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                No active challenges right now
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
+                Create a timed challenge to lock in focused problem sets and earn streak multipliers.
+              </p>
+            </div>
             <button
+              type="button"
               onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-indigo-400 text-xs font-semibold border border-white/10 transition"
+              className="btn-secondary text-xs"
             >
-              Create your first challenge
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create your first challenge</span>
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeChallenges.map((ch) => {
-              const pct = Math.min(100, Math.round((ch.completed_count / ch.target_count) * 100));
+              const pct = ch.target_count > 0
+                ? Math.min(100, Math.round((ch.completed_count / ch.target_count) * 100))
+                : 0;
               return (
-                <div
+                <motion.div
                   key={ch.id}
-                  className="bg-slate-900/60 backdrop-blur-md rounded-2xl p-5 border border-white/[0.08] flex flex-col justify-between gap-4"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                  className="ds-card ds-card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4"
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-bold text-white text-base leading-snug">{ch.title}</h3>
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 text-[10px] font-bold uppercase tracking-wider border border-indigo-500/30 shrink-0">
+                      <h3 className="font-display font-bold text-[var(--text-primary)] text-base leading-snug">
+                        {ch.title}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] text-[10px] font-mono font-bold uppercase tracking-wider border border-[var(--accent-border)] shrink-0">
                         {ch.template}
                       </span>
                     </div>
 
                     {ch.description && (
-                      <p className="text-xs text-slate-400 line-clamp-2">{ch.description}</p>
+                      <p className="text-xs text-[var(--text-secondary)] line-clamp-2">{ch.description}</p>
                     )}
 
-                    <div className="flex items-center gap-3 text-xs text-slate-400 pt-1">
-                      <span className="flex items-center gap-1 text-amber-400 font-semibold">
+                    <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+                      <span className="inline-flex items-center gap-1 font-mono font-semibold text-[var(--warning)]">
                         <Award className="h-3.5 w-3.5" />
                         +{ch.points + ch.bonus_points} pts
                       </span>
-                      <span className="flex items-center gap-1 text-slate-300">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="inline-flex items-center gap-1 font-mono text-[var(--text-secondary)]">
+                        <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                         {formatRemaining(ch.time_remaining_seconds)}
                       </span>
                     </div>
@@ -219,37 +258,44 @@ export default function ChallengesPage({ onSolve }) {
                   {/* Progress bar */}
                   <div className="space-y-1.5 pt-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Progress</span>
-                      <span className="font-semibold text-slate-200">
-                        {ch.completed_count} / {ch.target_count} solved ({pct}%)
+                      <span className="text-[var(--text-muted)] font-mono uppercase tracking-wider text-[10px]">
+                        Completion
+                      </span>
+                      <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                        {ch.completed_count} / {ch.target_count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-500 rounded-full"
-                        style={{ width: `${pct}%` }}
+                    <div className="h-2 w-full bg-[var(--bg-inset)] border border-[var(--border-subtle)] rounded-full overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ duration: 0.6, ease: EASE_OUT }}
+                        className="h-full rounded-full"
+                        style={{
+                          background: pct >= 100 ? 'var(--success)' : 'var(--accent)',
+                        }}
                       />
                     </div>
                   </div>
 
-                  {/* Challenge Problems List if explicitly assigned */}
+                  {/* Assigned Challenge Problems */}
                   {ch.problems && ch.problems.length > 0 && (
                     <div className="space-y-1.5 pt-1">
-                      <span className="text-[11px] font-medium text-slate-400">Assigned Problems:</span>
+                      <span className="ds-eyebrow text-[10px] block">Assigned Problems</span>
                       <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
                         {ch.problems.map((cp) => (
                           <button
                             type="button"
                             key={cp.id}
                             onClick={() => onSolve && onSolve(cp.problem || cp.problem_id)}
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border transition cursor-pointer ${
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
                               cp.is_completed
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 line-through'
-                                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border-white/[0.06]'
+                                ? 'bg-[var(--success-soft)] text-[var(--success)] border-[var(--success-border)] line-through'
+                                : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border-[var(--border-default)]'
                             }`}
                             title="View and practice problem"
                           >
-                            <span className="text-indigo-400 font-mono font-bold">
+                            <span className="text-[var(--accent)] font-mono font-bold">
                               #{cp.question_number || '—'}
                             </span>
                             <span className="truncate max-w-[140px]">{cp.problem_title}</span>
@@ -260,60 +306,65 @@ export default function ChallengesPage({ onSolve }) {
                   )}
 
                   {/* Actions */}
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
                     <button
+                      type="button"
                       onClick={() => completeMutation.mutate(ch.id)}
                       disabled={completeMutation.isPending}
-                      className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1"
+                      className="text-xs font-semibold text-[var(--success)] hover:underline transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Finalize / Claim
+                      <span>Finalize / Claim</span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => cancelMutation.mutate(ch.id)}
                       disabled={cancelMutation.isPending}
-                      className="text-xs font-medium text-slate-500 hover:text-rose-400 transition"
+                      className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--danger)] transition cursor-pointer disabled:opacity-50"
                     >
                       Cancel
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Challenge History */}
       {historyChallenges.length > 0 && (
-        <div className="space-y-4 pt-4">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-            Challenge History
+        <section className="space-y-4 pt-2">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+            <span>Challenge Log</span>
           </h2>
 
-          <div className="bg-slate-900/60 rounded-2xl border border-white/[0.08] overflow-hidden">
-            <div className="divide-y divide-white/[0.06]">
+          <div className="ds-card rounded-2xl overflow-hidden">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {historyChallenges.map((ch) => (
-                <div key={ch.id} className="p-4 flex items-center justify-between gap-4 text-xs">
+                <div
+                  key={ch.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-[var(--bg-subtle)] transition-colors"
+                >
                   <div>
-                    <div className="font-semibold text-slate-200 text-sm">{ch.title}</div>
-                    <div className="text-slate-500 text-[11px] mt-0.5">
+                    <div className="font-semibold text-[var(--text-primary)] text-sm">{ch.title}</div>
+                    <div className="text-[var(--text-muted)] font-mono text-[11px] mt-0.5 tabular-nums">
                       {ch.completed_count} / {ch.target_count} solved • {new Date(ch.created_at).toLocaleDateString()}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 self-start sm:self-center">
                     <span
-                      className={`px-2.5 py-1 rounded-full font-bold text-[10px] uppercase tracking-wider ${
+                      className={`px-2.5 py-0.5 rounded-md font-mono font-bold text-[10px] uppercase tracking-wider border ${
                         ch.status === 'COMPLETED'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-slate-800 text-slate-400'
+                          ? 'bg-[var(--success-soft)] text-[var(--success)] border-[var(--success-border)]'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border-default)]'
                       }`}
                     >
                       {ch.status}
                     </span>
-                    <span className="font-semibold text-amber-400">
+                    <span className="font-mono font-semibold text-[var(--warning)] tabular-nums">
                       +{ch.points_earned} pts
                     </span>
                   </div>
@@ -321,196 +372,223 @@ export default function ChallengesPage({ onSolve }) {
               ))}
             </div>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Create Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-white/10 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <Target className="h-5 w-5 text-indigo-400" />
-                Create New Challenge
-              </h3>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
-              >
-                <XCircle className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Challenge Title *
-                </label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Solve 3 Medium Problems in 1 Hour"
-                  className="w-full bg-slate-950 px-3.5 py-2.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Description
-                </label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional goal notes..."
-                  rows={2}
-                  className="w-full bg-slate-950 px-3.5 py-2.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:border-indigo-500 resize-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Target Problems
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={targetCount}
-                    onChange={(e) => setTargetCount(e.target.value)}
-                    className="w-full bg-slate-950 px-3.5 py-2.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Duration (Minutes)
-                  </label>
-                  <input
-                    type="number"
-                    min="5"
-                    max="10080"
-                    value={durationMinutes}
-                    onChange={(e) => setDurationMinutes(e.target.value)}
-                    className="w-full bg-slate-950 px-3.5 py-2.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Template
-                  </label>
-                  <select
-                    value={template}
-                    onChange={(e) => setTemplate(e.target.value)}
-                    className="w-full bg-slate-950 px-3 py-2.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none"
-                  >
-                    <option value="CUSTOM">Custom Target</option>
-                    <option value="TIMED">Timed Speedrun</option>
-                    <option value="DIFFICULTY">Difficulty Focused</option>
-                    <option value="REVIEW">SRS Review Challenge</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Difficulty Filter
-                  </label>
-                  <select
-                    value={difficultyFilter}
-                    onChange={(e) => setDifficultyFilter(e.target.value)}
-                    className="w-full bg-slate-950 px-3 py-2.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none"
-                  >
-                    <option value="">Any Difficulty</option>
-                    <option value="Easy">Easy</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Hard">Hard</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Optional Problem Selection with #question_number */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center justify-between">
-                  <span>Assign Specific Problems (Optional)</span>
-                  {selectedProblemIds.length > 0 && (
-                    <span className="text-indigo-400 font-bold">{selectedProblemIds.length} selected</span>
-                  )}
-                </label>
-                <div className="relative mb-2">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={problemSearch}
-                    onChange={(e) => setProblemSearch(e.target.value)}
-                    placeholder="Search by question # or title..."
-                    className="w-full bg-slate-950 pl-8 pr-3.5 py-2 rounded-xl border border-white/10 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div className="max-h-36 overflow-y-auto border border-white/10 rounded-xl bg-slate-950/60 divide-y divide-white/[0.05]">
-                  {pickerProblems.length === 0 ? (
-                    <div className="p-3 text-center text-xs text-slate-500">No problems found</div>
-                  ) : (
-                    pickerProblems.slice(0, 15).map((p) => {
-                      const isSelected = selectedProblemIds.includes(p.id);
-                      return (
-                        <div
-                          key={p.id}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedProblemIds(selectedProblemIds.filter((id) => id !== p.id));
-                            } else {
-                              setSelectedProblemIds([...selectedProblemIds, p.id]);
-                            }
-                          }}
-                          className={`p-2 px-3 text-xs flex items-center justify-between cursor-pointer transition ${
-                            isSelected ? 'bg-indigo-600/20 text-indigo-200' : 'hover:bg-white/[0.04] text-slate-300'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2 truncate mr-2">
-                            <span className="font-mono font-bold text-indigo-400">
-                              #{p.question_number || '—'}
-                            </span>
-                            <span className="truncate">{p.title}</span>
-                          </div>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ${
-                            p.difficulty === 'Hard' ? 'text-rose-400 bg-rose-500/10' :
-                            p.difficulty === 'Medium' ? 'text-amber-400 bg-amber-500/10' :
-                            'text-emerald-400 bg-emerald-500/10'
-                          }`}>
-                            {p.difficulty}
-                          </span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2">
+      {/* Create Challenge Modal */}
+      <AnimatePresence>
+        {showCreateModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: EASE_SNAP }}
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShowCreateModal(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.26, ease: EASE_OUT }}
+              className="ds-modal rounded-2xl p-6 max-w-md w-full space-y-5 max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                <h3 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <Target className="h-5 w-5 text-[var(--accent)]" />
+                  <span>Create New Challenge</span>
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 rounded-lg transition-colors cursor-pointer"
+                  aria-label="Close modal"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold text-xs shadow-lg shadow-indigo-500/25 hover:brightness-110 transition disabled:opacity-50"
-                >
-                  {createMutation.isPending ? 'Creating...' : 'Start Challenge'}
+                  <XCircle className="h-5 w-5" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleCreate} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                    Challenge Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Solve 3 Medium Problems in 1 Hour"
+                    className="ds-input text-xs py-2.5"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                    Description
+                  </label>
+                  <textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Optional goal notes..."
+                    rows={2}
+                    className="ds-input text-xs py-2.5 resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Target Problems
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      value={targetCount}
+                      onChange={(e) => setTargetCount(e.target.value)}
+                      className="ds-input text-xs py-2.5 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Duration (Minutes)
+                    </label>
+                    <input
+                      type="number"
+                      min="5"
+                      max="10080"
+                      value={durationMinutes}
+                      onChange={(e) => setDurationMinutes(e.target.value)}
+                      className="ds-input text-xs py-2.5 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Template
+                    </label>
+                    <select
+                      value={template}
+                      onChange={(e) => setTemplate(e.target.value)}
+                      className="ds-input text-xs py-2.5"
+                    >
+                      <option value="CUSTOM">Custom Target</option>
+                      <option value="TIMED">Timed Speedrun</option>
+                      <option value="DIFFICULTY">Difficulty Focused</option>
+                      <option value="REVIEW">SRS Review Challenge</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Difficulty Filter
+                    </label>
+                    <select
+                      value={difficultyFilter}
+                      onChange={(e) => setDifficultyFilter(e.target.value)}
+                      className="ds-input text-xs py-2.5"
+                    >
+                      <option value="">Any Difficulty</option>
+                      <option value="Easy">Easy</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Hard">Hard</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Optional Problem Picker */}
+                <div>
+                  <label className="text-xs font-semibold text-[var(--text-secondary)] mb-1.5 flex items-center justify-between">
+                    <span>Assign Specific Problems (Optional)</span>
+                    {selectedProblemIds.length > 0 && (
+                      <span className="font-mono text-[var(--accent)] font-bold">
+                        {selectedProblemIds.length} selected
+                      </span>
+                    )}
+                  </label>
+                  <div className="relative mb-2">
+                    <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                    <input
+                      type="text"
+                      value={problemSearch}
+                      onChange={(e) => setProblemSearch(e.target.value)}
+                      placeholder="Search by question # or title..."
+                      className="ds-input text-xs pl-8 pr-3.5 py-2"
+                    />
+                  </div>
+                  <div className="max-h-36 overflow-y-auto border border-[var(--border-default)] rounded-lg bg-[var(--bg-subtle)] divide-y divide-[var(--border-subtle)]">
+                    {pickerProblems.length === 0 ? (
+                      <div className="p-3 text-center text-xs text-[var(--text-muted)]">No problems found</div>
+                    ) : (
+                      pickerProblems.slice(0, 15).map((p) => {
+                        const isSelected = selectedProblemIds.includes(p.id);
+                        return (
+                          <button
+                            type="button"
+                            key={p.id}
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedProblemIds(selectedProblemIds.filter((id) => id !== p.id));
+                              } else {
+                                setSelectedProblemIds([...selectedProblemIds, p.id]);
+                              }
+                            }}
+                            className={`w-full text-left p-2 px-3 text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                              isSelected
+                                ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] font-medium'
+                                : 'hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 truncate mr-2">
+                              <span className="font-mono font-bold text-[var(--accent)]">
+                                #{p.question_number || '—'}
+                              </span>
+                              <span className="truncate">{p.title}</span>
+                            </div>
+                            <span
+                              className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-medium shrink-0 ${
+                                p.difficulty === 'Hard'
+                                  ? 'badge-hard'
+                                  : p.difficulty === 'Medium'
+                                    ? 'badge-medium'
+                                    : 'badge-easy'
+                              }`}
+                            >
+                              {p.difficulty}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateModal(false)}
+                    className="btn-secondary text-xs py-2"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={createMutation.isPending}
+                    className="btn-primary text-xs py-2"
+                  >
+                    {createMutation.isPending ? 'Creating...' : 'Start Challenge'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

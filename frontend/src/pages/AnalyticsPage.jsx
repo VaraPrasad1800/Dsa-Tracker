@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { BarChart3, RefreshCw, Sparkles } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { analyticsApi } from '../api/client';
 import ActivityHeatmap from '../components/analytics/ActivityHeatmap';
 import TopicStrengthChart from '../components/analytics/TopicStrengthChart';
@@ -10,7 +10,7 @@ import StreakCounter from '../components/analytics/StreakCounter';
 import ActivityTimeline from '../components/analytics/ActivityTimeline';
 import WeakTopicsAlert from '../components/analytics/WeakTopicsAlert';
 import MasteryAndRevision from '../components/analytics/MasteryAndRevision';
-import { ChartSkeleton } from '../components/common/SkeletonCard';
+import { EASE_OUT } from '../components/common/MotionPrimitives';
 
 export default function AnalyticsPage({ onSelectFilterTopic, onSelectProblem }) {
   const [year, setYear] = useState(new Date().getFullYear());
@@ -56,43 +56,49 @@ export default function AnalyticsPage({ onSelectFilterTopic, onSelectProblem }) 
   });
 
   return (
-    <div className="space-y-6 w-full py-6">
+    <div className="space-y-6 w-full py-6 sm:py-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-2">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>SaaS Performance & Mastery Intelligence</span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <BarChart3 className="h-7 w-7 text-indigo-400" />
-            <span>Interview Preparation Analytics</span>
-          </h1>
-
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Retention decay curves, daily solving velocity, and algorithmic pattern readiness
-          </p>
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
+        className="pb-6 border-b"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="ds-eyebrow flex items-center gap-2 mb-2">
+          <BarChart3 className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+          <span>Performance & Retention Intelligence</span>
         </div>
-      </div>
 
-      {/* Streaks row */}
+        <h1
+          className="font-display font-bold tracking-tight"
+          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.65rem)', lineHeight: 1.05 }}
+        >
+          Interview Preparation Analytics
+        </h1>
+
+        <p className="text-sm mt-1.5 max-w-[54ch]" style={{ color: 'var(--text-secondary)' }}>
+          Daily solving velocity, topic coverage across patterns, and spaced repetition queue metrics.
+        </p>
+      </motion.div>
+
+      {/* Streaks Row */}
       {loadingStreaks ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="glass-card rounded-2xl p-5 h-28 skeleton" />
+            <div key={i} className="ds-card rounded-xl p-5 h-28 skeleton" />
           ))}
         </div>
       ) : (
         <StreakCounter streaks={streakData} />
       )}
 
-      {/* Weak Topics Alert */}
+      {/* Weak Topics Diagnostic */}
       <WeakTopicsAlert topicData={topicData} onSelectTopic={onSelectFilterTopic} />
 
-      {/* Heatmap */}
+      {/* Year Activity Heatmap */}
       {loadingHeatmap ? (
-        <div className="glass-card rounded-2xl p-6 h-56 skeleton" />
+        <div className="ds-card rounded-xl p-6 h-56 skeleton" />
       ) : (
         <ActivityHeatmap
           heatmapData={heatmapData}
@@ -101,11 +107,11 @@ export default function AnalyticsPage({ onSelectFilterTopic, onSelectProblem }) 
         />
       )}
 
-      {/* Two Column Section: Difficulty & Timeline */}
+      {/* Asymmetric 1:2 Split: Difficulty Donut + 30-Day Velocity */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1">
           {loadingDifficulty ? (
-            <div className="glass-card rounded-2xl p-6 h-80 skeleton" />
+            <div className="ds-card rounded-xl p-6 h-80 skeleton" />
           ) : (
             <DifficultyPieChart difficultyData={difficultyData} />
           )}
@@ -113,19 +119,19 @@ export default function AnalyticsPage({ onSelectFilterTopic, onSelectProblem }) 
 
         <div className="lg:col-span-2">
           {loadingTimeline ? (
-            <div className="glass-card rounded-2xl p-6 h-80 skeleton" />
+            <div className="ds-card rounded-xl p-6 h-80 skeleton" />
           ) : (
             <ActivityTimeline timelineData={timelineData} />
           )}
         </div>
       </div>
 
-      {/* Topic Mastery Levels & Priority Revision Queue */}
+      {/* Topic Mastery & Smart Revision Queue */}
       <MasteryAndRevision onSelectTopic={onSelectFilterTopic} onSelectProblem={onSelectProblem} />
 
-      {/* Topic Strength Chart */}
+      {/* Topic Mastery Progress Bars */}
       {loadingTopics ? (
-        <div className="glass-card rounded-2xl p-6 h-80 skeleton" />
+        <div className="ds-card rounded-xl p-6 h-80 skeleton" />
       ) : (
         <TopicStrengthChart topicData={topicData} onTopicClick={onSelectFilterTopic} />
       )}

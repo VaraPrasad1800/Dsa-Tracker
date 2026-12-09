@@ -1,5 +1,5 @@
 import React, { useState, Suspense, lazy } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -9,11 +9,8 @@ import {
   LayoutList,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  Flame,
-  CheckCircle2,
-  AlertCircle,
   RefreshCw,
+  ArrowRight,
 } from 'lucide-react';
 import { problemsApi, progressApi } from '../api/client';
 import StatsSummary from '../components/StatsSummary';
@@ -25,19 +22,21 @@ import ProblemDetailModal from '../components/problems/ProblemDetailModal';
 import { ProblemCardGridSkeleton } from '../components/common/SkeletonCard';
 import EmptyState from '../components/common/EmptyState';
 import { toast } from '../components/common/Toast';
+import { EASE_OUT } from '../components/common/MotionPrimitives';
 
 const HeroOrb = lazy(() => import('../components/dashboard/HeroOrb'));
 
 const SORT_OPTIONS = [
   { value: 'frequency', label: 'Most Asked' },
-  { value: 'easy', label: 'Easy' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'hard', label: 'Hard' },
+  { value: 'easy', label: 'Easy First' },
+  { value: 'medium', label: 'Medium First' },
+  { value: 'hard', label: 'Hard First' },
   { value: 'question_number', label: 'Problem # (1 → 99)' },
 ];
 
-export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, initialProblemId }) {
+export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, initialProblemId, onSolve }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -56,12 +55,11 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
   });
   const [sort, setSort] = useState('question_number');
   const [shuffleNonce, setShuffleNonce] = useState(0);
-  const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
+  const [viewMode, setViewMode] = useState('cards');
   const [page, setPage] = useState(1);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [selectedProblem, setSelectedProblem] = useState(null);
 
-  // Sync external initial problem (e.g. from Review, Challenges, or deep link)
   React.useEffect(() => {
     if (effectiveProblemId) {
       problemsApi.getProblem(effectiveProblemId)
@@ -70,7 +68,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     }
   }, [effectiveProblemId]);
 
-  // Sync external topic filter
   React.useEffect(() => {
     if (effectiveTopic) {
       setFilters((prev) => ({ ...prev, topic: effectiveTopic }));
@@ -78,7 +75,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     }
   }, [effectiveTopic]);
 
-  // Debounce search by 250ms to prevent API flooding on every keystroke
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search.trim());
@@ -86,12 +82,10 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Reset to page 1 on debounced search change
   React.useEffect(() => {
     setPage(1);
   }, [debouncedSearch]);
 
-  // Problems query with staleTime, placeholderData, and explicit error handling
   const {
     data: problemsData,
     isLoading: loadingProblems,
@@ -118,7 +112,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     placeholderData: (prev) => prev,
   });
 
-  // Tags query
   const { data: tags = [] } = useQuery({
     queryKey: ['tags'],
     queryFn: async () => {
@@ -127,7 +120,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     },
   });
 
-  // Companies query
   const { data: rawCompanies = [] } = useQuery({
     queryKey: ['companies', 'filter-list'],
     queryFn: async () => {
@@ -137,7 +129,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
   });
   const companies = Array.isArray(rawCompanies) ? rawCompanies : (rawCompanies?.results || []);
 
-  // Stats query
   const { data: userStats } = useQuery({
     queryKey: ['user-stats'],
     queryFn: async () => {
@@ -146,7 +137,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     },
   });
 
-  // Mutation: Update Progress
   const updateProgressMutation = useMutation({
     mutationFn: async (payload) => {
       const res = await progressApi.saveProgress(payload);
@@ -164,9 +154,9 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
       queryClient.invalidateQueries(['analytics-difficulty-breakdown']);
 
       if (updatedProgress.status === 'SOLVED') {
-        toast.success(`Problem marked as Solved! Box ${updatedProgress.current_box || 1}`);
+        toast.success(`Solved — advanced to Box ${updatedProgress.current_box || 1}`);
       } else if (updatedProgress.status === 'NEEDS_REVISIT') {
-        toast.error('Added to revisit queue (Box 1)');
+        toast.error('Reset to Box 1 for revisit');
       }
 
       if (selectedProblem && selectedProblem.id === updatedProgress.problem) {
@@ -211,7 +201,7 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
     setSort('random');
     setShuffleNonce((n) => n + 1);
     setPage(1);
-    toast('🎲 Shuffled problem set!', { icon: '✨' });
+    toast('Shuffled problem set');
   };
 
   const handlePracticeTopic = async (topic) => {
@@ -222,6 +212,8 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
       if (res.data?.target_problem) {
         if (onSolve) {
           onSolve(res.data.target_problem);
+        } else if (typeof res.data.target_problem === 'object') {
+          setSelectedProblem(res.data.target_problem);
         } else {
           handleFilterChange('topic', topic);
         }
@@ -247,56 +239,110 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
   const totalCount = problemsData?.count || 0;
   const totalPages = Math.ceil(totalCount / 20) || 1;
 
+  const dueCount = userStats?.due_today_count || 0;
+
   return (
-    <div className="py-6 space-y-6 w-full">
-      {/* 3D Hero Banner Strip */}
-      <div
-        className="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6"
-        style={{
-          background: 'linear-gradient(135deg, rgba(16,16,28,0.9), rgba(20,20,38,0.7))',
-          borderColor: 'rgba(255,255,255,0.08)',
-        }}
+    <div className="py-6 sm:py-8 space-y-6 w-full">
+      {/* Command Hero — Asymmetric Split Architecture */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.48, ease: EASE_OUT }}
+        className="ds-card rounded-2xl p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-[1.35fr_0.9fr] items-center gap-6"
       >
-        <div className="relative z-10 max-w-xl space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Spaced Repetition & Analytics Engine</span>
+        <div className="space-y-4">
+          <div className="ds-eyebrow">
+            Problem Bank · Leitner Spaced Repetition
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
-            Master Technical Interviews with{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-violet-400">
-              Cognitive Science
-            </span>
+          <h1
+            className="font-display font-bold tracking-tight"
+            style={{
+              fontSize: 'clamp(1.85rem, 3.6vw, 3rem)',
+              lineHeight: 1.03,
+              letterSpacing: '-0.035em',
+              color: 'var(--text-primary)',
+            }}
+          >
+            Algorithmic Problem Ledger.
           </h1>
 
-          <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-            Personalized Leitner SRS tracks your retention intervals. Solve, review weak patterns, and turn algorithmic thinking into second nature.
+          <p className="text-sm leading-relaxed max-w-[50ch]" style={{ color: 'var(--text-secondary)' }}>
+            Track solved patterns, schedule spaced retrieval intervals across five Leitner boxes, and focus preparation on weak topics.
           </p>
+
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            {dueCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => navigate('/today-review')}
+                className="btn-primary rounded-full px-6 py-2.5 text-xs uppercase tracking-wider"
+              >
+                <span>Review {dueCount} Due Today</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleShuffle}
+                className="btn-primary rounded-full px-6 py-2.5 text-xs uppercase tracking-wider"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                <span>Shuffle Next Problem</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* 3D Decorative Orb */}
-        <div className="shrink-0 relative hidden sm:flex items-center justify-center">
+        {/* Right Column: Geometric Preparation Index Gauge */}
+        <div
+          className="flex items-center justify-between sm:justify-end lg:justify-center gap-6 pt-4 lg:pt-0 lg:border-l lg:pl-8"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
           <Suspense
             fallback={
-              <div className="h-36 w-36 rounded-full bg-indigo-500/10 animate-pulse" />
+              <div className="h-40 w-40 rounded-full skeleton" />
             }
           >
-            <HeroOrb size={170} />
+            <HeroOrb
+              size={162}
+              solved={userStats?.total_solved || 0}
+              total={userStats?.total_problems || totalCount || 0}
+            />
           </Suspense>
-        </div>
-      </div>
 
-      {/* Top Stats Summary Cards */}
+          <div className="hidden sm:flex lg:hidden xl:flex flex-col gap-2 text-xs font-mono">
+            <div>
+              <div className="ds-eyebrow text-[10px]">Bank Size</div>
+              <div className="text-base font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                {userStats?.total_problems ?? totalCount}
+              </div>
+            </div>
+            <div>
+              <div className="ds-eyebrow text-[10px]">Active Streak</div>
+              <div className="text-base font-bold tabular-nums" style={{ color: 'var(--warning)' }}>
+                {userStats?.current_streak || 0} days
+              </div>
+            </div>
+            <div>
+              <div className="ds-eyebrow text-[10px]">Due Queue</div>
+              <div className="text-base font-bold tabular-nums" style={{ color: 'var(--accent)' }}>
+                {dueCount} cards
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Telemetry Strip */}
       <StatsSummary
         stats={userStats}
         onSelectFilterTopic={(topic) => handleFilterChange('topic', topic)}
         onPracticeTopic={handlePracticeTopic}
       />
 
-      {/* Main Layout: Filters Sidebar + Search & Table/Cards */}
-      <div className="flex items-start gap-3.5 sm:gap-4">
-        {/* Filter Sidebar */}
+      {/* Main Layout: Filter Rail + Problem Bank Workspace */}
+      <div className="flex items-start gap-5">
         <FilterSidebar
           filters={filters}
           onFilterChange={handleFilterChange}
@@ -308,10 +354,9 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
           onCloseMobile={() => setIsMobileFilterOpen(false)}
         />
 
-        {/* Problems Content Area */}
         <div className="flex-1 min-w-0 space-y-4">
-          {/* Controls Bar: Search, Sort, Shuffle, View Toggle, Mobile Filter */}
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Controls Toolbar */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex-1 min-w-[220px]">
               <SearchBar
                 value={search}
@@ -326,99 +371,82 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
               />
             </div>
 
-            {/* Sort Dropdown */}
             <select
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2 text-xs font-medium rounded-xl transition-all cursor-pointer"
-              style={{
-                background: 'rgba(16, 16, 28, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                color: '#f1f5f9',
-              }}
+              className="ds-input w-auto px-3 py-2.5 text-xs font-medium cursor-pointer"
+              aria-label="Sort problems"
             >
               {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-slate-900 text-white">
+                <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
             </select>
 
-            {/* Shuffle Button */}
             <button
+              type="button"
               onClick={handleShuffle}
               title="Surprise me with a fresh shuffle"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-all"
-              style={{
-                background: 'rgba(16, 16, 28, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                color: '#94a3b8',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#a5b4fc';
-                e.currentTarget.style.borderColor = 'rgba(99, 102, 241, 0.4)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = '#94a3b8';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
-              }}
+              className="btn-secondary px-3 py-2.5 text-xs"
             >
-              <Shuffle className="h-3.5 w-3.5 text-indigo-400" />
+              <Shuffle className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
               <span className="hidden sm:inline">Shuffle</span>
             </button>
 
-            {/* View Mode Toggle */}
             <div
-              className="flex items-center rounded-xl p-0.5 border"
+              className="flex items-center rounded-lg p-1 border"
               style={{
-                background: 'rgba(16, 16, 28, 0.75)',
-                borderColor: 'rgba(255, 255, 255, 0.08)',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-default)',
               }}
             >
               <button
+                type="button"
                 onClick={() => setViewMode('cards')}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
-                  viewMode === 'cards'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className="p-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: viewMode === 'cards' ? 'var(--accent)' : 'transparent',
+                  color: viewMode === 'cards' ? 'var(--accent-ink)' : 'var(--text-secondary)',
+                }}
                 title="Card grid view"
+                aria-label="Card grid view"
               >
                 <LayoutGrid className="h-4 w-4" />
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className="p-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: viewMode === 'table' ? 'var(--accent)' : 'transparent',
+                  color: viewMode === 'table' ? 'var(--accent-ink)' : 'var(--text-secondary)',
+                }}
                 title="Data table view"
+                aria-label="Data table view"
               >
                 <LayoutList className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Mobile Filter Button */}
             <button
+              type="button"
               onClick={() => setIsMobileFilterOpen(true)}
-              className="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200"
-              style={{
-                background: 'rgba(16, 16, 28, 0.75)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-              }}
+              className="lg:hidden btn-secondary px-3 py-2.5 text-xs"
             >
-              <SlidersHorizontal className="h-4 w-4 text-indigo-400" />
+              <SlidersHorizontal className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               <span>Filters</span>
             </button>
           </div>
 
-          {/* Error State, Cards or Table View */}
           {problemsError ? (
-            <div className="glass-card rounded-2xl p-8 border border-rose-500/20 bg-rose-950/10 text-center">
+            <div
+              className="ds-card rounded-xl p-8 text-center border"
+              style={{ borderColor: 'var(--danger-border)' }}
+            >
               <EmptyState
                 preset="error"
                 title="Failed to Load Problems"
@@ -429,8 +457,9 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
                 }
                 action={
                   <button
+                    type="button"
                     onClick={() => refetchProblems()}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all cursor-pointer"
+                    className="btn-primary text-xs"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Retry Loading</span>
@@ -452,13 +481,14 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
           ) : loadingProblems ? (
             <ProblemCardGridSkeleton count={6} />
           ) : problems.length === 0 ? (
-            <div className="glass-card rounded-2xl p-8 border border-white/[0.07]">
+            <div className="ds-card rounded-xl p-8">
               <EmptyState
                 preset="search"
                 title="No problems found"
                 body="Try adjusting your search criteria or clearing your filters."
                 action={
                   <button
+                    type="button"
                     onClick={handleClearFilters}
                     className="btn-secondary text-xs px-4 py-2"
                   >
@@ -480,31 +510,40 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
                 ))}
               </div>
 
-              {/* Pagination footer for cards view */}
               {totalCount > 20 && (
-                <div className="flex items-center justify-between px-5 py-3 border border-white/[0.07] glass-card rounded-2xl text-xs text-slate-400">
-                  <div>
-                    Showing <span className="text-white font-semibold">{(page - 1) * 20 + 1}</span> to{' '}
-                    <span className="text-white font-semibold">
-                      {Math.min(page * 20, totalCount)}
-                    </span>{' '}
-                    of <span className="text-indigo-400 font-semibold">{totalCount}</span> problems
+                <div className="flex items-center justify-between px-5 py-3 ds-card rounded-xl text-xs font-mono">
+                  <div style={{ color: 'var(--text-secondary)' }}>
+                    Showing <strong style={{ color: 'var(--text-primary)' }}>{(page - 1) * 20 + 1}</strong> to{' '}
+                    <strong style={{ color: 'var(--text-primary)' }}>{Math.min(page * 20, totalCount)}</strong> of{' '}
+                    <strong style={{ color: 'var(--accent)' }}>{totalCount}</strong> problems
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
+                      type="button"
                       onClick={() => setPage(page - 1)}
                       disabled={page <= 1}
-                      className="p-1.5 rounded-lg border border-white/[0.08] hover:bg-white/[0.04] text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                      className="p-1.5 rounded-md border disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border-default)',
+                        color: 'var(--text-primary)',
+                      }}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="px-2 font-medium text-slate-300">
+                    <span className="px-2 font-semibold" style={{ color: 'var(--text-primary)' }}>
                       {page} / {totalPages}
                     </span>
                     <button
+                      type="button"
                       onClick={() => setPage(page + 1)}
                       disabled={page >= totalPages}
-                      className="p-1.5 rounded-lg border border-white/[0.08] hover:bg-white/[0.04] text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                      className="p-1.5 rounded-md border disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border-default)',
+                        color: 'var(--text-primary)',
+                      }}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -516,7 +555,6 @@ export default function ProblemsPage({ activeTopicFilter, onSelectTopicFilter, i
         </div>
       </div>
 
-      {/* Detail & Edit Modal */}
       {selectedProblem && (
         <ProblemDetailModal
           problem={selectedProblem}

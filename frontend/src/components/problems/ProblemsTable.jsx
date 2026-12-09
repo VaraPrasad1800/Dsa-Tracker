@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ExternalLink,
   Check,
@@ -8,8 +8,6 @@ import {
   ChevronRight,
   FileText,
   Clock,
-  Sparkles,
-  Code2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import TagBadge from '../common/TagBadge';
@@ -27,7 +25,6 @@ export default function ProblemsTable({
   onPageChange,
   onSelectProblem,
   onQuickUpdateStatus,
-  onSolve,
   loading = false,
 }) {
   const { showTags } = useTags();
@@ -36,13 +33,20 @@ export default function ProblemsTable({
   const getDifficultyBadge = (difficulty) => {
     switch (difficulty) {
       case 'Easy':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full badge-easy">Easy</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md badge-easy">Easy</span>;
       case 'Medium':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full badge-medium">Medium</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md badge-medium">Medium</span>;
       case 'Hard':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full badge-hard">Hard</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md badge-hard">Hard</span>;
       default:
-        return <span className="px-2 py-0.5 text-[11px] rounded-full bg-slate-800 text-slate-400">{difficulty}</span>;
+        return (
+          <span
+            className="px-2 py-0.5 text-[11px] font-mono rounded-md"
+            style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+          >
+            {difficulty}
+          </span>
+        );
     }
   };
 
@@ -50,27 +54,48 @@ export default function ProblemsTable({
     switch (status) {
       case 'SOLVED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-md border"
+            style={{
+              backgroundColor: 'var(--success-soft)',
+              color: 'var(--success)',
+              borderColor: 'var(--success-border)',
+            }}
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--success)' }} />
             Solved
           </span>
         );
       case 'NEEDS_REVISIT':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-md border"
+            style={{
+              backgroundColor: 'var(--danger-soft)',
+              color: 'var(--danger)',
+              borderColor: 'var(--danger-border)',
+            }}
+          >
+            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--danger)' }} />
             Revisit
           </span>
         );
       case 'SKIPPED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-800/80 text-slate-400 border border-slate-700/60">
+          <span
+            className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md border"
+            style={{
+              backgroundColor: 'var(--bg-subtle)',
+              color: 'var(--text-muted)',
+              borderColor: 'var(--border-subtle)',
+            }}
+          >
             Skipped
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
             <Clock className="h-3 w-3" />
             Unsolved
           </span>
@@ -79,24 +104,24 @@ export default function ProblemsTable({
   };
 
   const getBoxBadge = (box, nextReview) => {
-    if (!box) return <span className="text-xs text-slate-600">—</span>;
+    if (!box) return <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>—</span>;
     const isDue = nextReview && new Date(nextReview) <= new Date();
     return (
-      <div className="inline-flex items-center justify-center gap-1">
+      <div className="inline-flex items-center justify-center gap-1.5">
         <span
-          className={`px-1.5 py-0.5 text-[11px] font-bold rounded-md border ${
-            box === 5
-              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-              : box >= 3
-              ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
-              : 'bg-slate-800/80 text-slate-300 border-slate-700/60'
-          }`}
+          className="px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded border"
+          style={{
+            backgroundColor: box === 5 ? 'var(--success-soft)' : box >= 3 ? 'var(--info-soft)' : 'var(--bg-subtle)',
+            color: box === 5 ? 'var(--success)' : box >= 3 ? 'var(--info)' : 'var(--text-secondary)',
+            borderColor: box === 5 ? 'var(--success-border)' : box >= 3 ? 'var(--info-border)' : 'var(--border-subtle)',
+          }}
         >
-          Box {box}
+          B{box}
         </span>
         {isDue && (
           <span
-            className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-ping shrink-0"
+            className="h-1.5 w-1.5 rounded-full shrink-0"
+            style={{ backgroundColor: 'var(--danger)' }}
             title="Due for Leitner review today!"
           />
         )}
@@ -106,18 +131,18 @@ export default function ProblemsTable({
 
   if (loading) {
     return (
-      <div className="glass-card rounded-2xl overflow-hidden border border-white/[0.07]">
+      <div className="ds-card rounded-xl overflow-hidden">
         <table className="data-table">
           <thead>
             <tr>
               <th className="min-w-[150px]">Problem Title</th>
-              <th className="w-16 whitespace-nowrap text-center">Difficulty</th>
+              <th className="w-20 text-center">Difficulty</th>
               <th className="w-28">Topics</th>
               <th className="hidden md:table-cell w-24">Companies</th>
-              <th className="w-16 whitespace-nowrap text-center">Leitner Box</th>
-              <th className="hidden sm:table-cell w-12 text-center whitespace-nowrap">Solved</th>
-              <th className="w-20 whitespace-nowrap text-center">Status</th>
-              <th className="text-right pr-2 whitespace-nowrap w-36">Actions</th>
+              <th className="w-16 text-center">Box</th>
+              <th className="hidden sm:table-cell w-14 text-center">Solved</th>
+              <th className="w-24 text-center">Status</th>
+              <th className="text-right pr-3 w-36">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -132,7 +157,7 @@ export default function ProblemsTable({
 
   if (problems.length === 0) {
     return (
-      <div className="glass-card rounded-2xl p-8 border border-white/[0.07]">
+      <div className="ds-card rounded-xl p-8">
         <EmptyState
           preset="search"
           title="No problems found"
@@ -143,13 +168,15 @@ export default function ProblemsTable({
   }
 
   return (
-    <div className="glass-card rounded-2xl overflow-hidden border border-white/[0.07] flex flex-col justify-between shadow-glass">
-      {/* Sub-header controls bar */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.06] bg-black/20">
-        <span className="text-xs font-medium text-slate-400">
-          Showing <span className="text-white font-semibold">{(page - 1) * pageSize + 1}</span>–
-          <span className="text-white font-semibold">{Math.min(page * pageSize, totalCount)}</span> of{' '}
-          <span className="text-indigo-400 font-semibold">{totalCount}</span> problems
+    <div className="ds-card rounded-xl overflow-hidden flex flex-col justify-between">
+      <div
+        className="flex items-center justify-between px-4 py-2.5 border-b"
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)' }}
+      >
+        <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>
+          Showing <strong style={{ color: 'var(--text-primary)' }}>{(page - 1) * pageSize + 1}</strong>–
+          <strong style={{ color: 'var(--text-primary)' }}>{Math.min(page * pageSize, totalCount)}</strong> of{' '}
+          <strong style={{ color: 'var(--accent)' }}>{totalCount}</strong>
         </span>
         <TagToggle compact />
       </div>
@@ -158,225 +185,211 @@ export default function ProblemsTable({
         <table className="data-table">
           <thead>
             <tr>
-              <th className="min-w-[150px]">Problem Title</th>
-              <th className="w-16 whitespace-nowrap text-center">Difficulty</th>
+              <th className="min-w-[180px]">Problem Title</th>
+              <th className="w-20 text-center">Difficulty</th>
               <th className="w-28">Topics</th>
-              <th className="hidden md:table-cell w-24">Companies</th>
-              <th className="w-16 whitespace-nowrap text-center">Leitner Box</th>
-              <th className="hidden sm:table-cell w-12 text-center whitespace-nowrap">Solved</th>
-              <th className="w-20 whitespace-nowrap text-center">Status</th>
-              <th className="text-right pr-2 whitespace-nowrap w-36">Actions</th>
+              <th className="hidden md:table-cell w-28">Companies</th>
+              <th className="w-16 text-center">Box</th>
+              <th className="hidden sm:table-cell w-14 text-center">Count</th>
+              <th className="w-24 text-center">Status</th>
+              <th className="text-right pr-3 w-36">Actions</th>
             </tr>
           </thead>
           <tbody>
-            <AnimatePresence>
-              {problems.map((prob) => {
-                const progress = prob.user_progress;
-                const status = progress?.status || 'UNSOLVED';
-                const box = progress?.current_box;
-                const nextReview = progress?.next_review_date;
+            {problems.map((prob) => {
+              const progress = prob.user_progress;
+              const status = progress?.status || 'UNSOLVED';
+              const box = progress?.current_box;
+              const nextReview = progress?.next_review_date;
 
-                return (
-                  <tr
-                    key={prob.id}
-                    onClick={() => onSelectProblem(prob)}
-                    className="hover:bg-white/[0.03] transition-colors group cursor-pointer"
-                  >
-                    {/* Title */}
-                    <td className="font-medium text-slate-100 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-mono text-indigo-400 font-bold text-xs shrink-0">
-                          #{prob.question_number || prob.leetcode_id}
-                        </span>
-                        <span
-                          className="group-hover:text-indigo-300 transition-colors font-semibold truncate flex-1 min-w-0"
-                          title={prob.title}
+              return (
+                <tr
+                  key={prob.id}
+                  onClick={() => onSelectProblem(prob)}
+                  className="group"
+                >
+                  <td className="font-medium min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold text-xs shrink-0" style={{ color: 'var(--accent)' }}>
+                        #{prob.question_number || prob.leetcode_id}
+                      </span>
+                      <span
+                        className="group-hover:text-[var(--accent)] transition-colors font-semibold truncate flex-1 min-w-0"
+                        style={{ color: 'var(--text-primary)' }}
+                        title={prob.title}
+                      >
+                        {prob.title}
+                      </span>
+
+                      {prob.solution_api_url && (
+                        <Link
+                          to={`/problems/${prob.id}/solution`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="p-1 rounded shrink-0 transition-colors"
+                          style={{ color: 'var(--text-muted)' }}
+                          title="View Solution"
                         >
-                          {prob.title}
-                        </span>
-
-                        {(prob.leetcode_url || prob.source_url) && (
-                          <a
-                            href={prob.leetcode_url || prob.source_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className={`p-1 rounded-lg shrink-0 transition-colors ${
-                              prob.is_premium
-                                ? 'text-amber-500/70 hover:text-amber-400'
-                                : 'text-slate-500 hover:text-indigo-400'
-                            }`}
-                            title={prob.is_premium ? 'LeetCode Premium problem' : 'Open on LeetCode'}
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-
-                        {prob.solution_api_url && (
-                          <Link
-                            to={`/problems/${prob.id}/solution`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1 rounded-lg shrink-0 transition-colors text-slate-500 hover:text-amber-400"
-                            title="View Solution"
-                          >
-                            <FileText className="h-3.5 w-3.5" />
-                          </Link>
-                        )}
-
-                        {prob.is_premium && (
-                          <span
-                            className="text-[9px] px-1.5 py-0.5 rounded-full shrink-0 font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                            title="LeetCode Premium only"
-                          >
-                            P
-                          </span>
-                        )}
-
-                        <BookmarkButton
-                          problemId={prob.id}
-                          bookmarked={prob.is_bookmarked}
-                          className="p-1 rounded-lg shrink-0"
-                        />
-                      </div>
-                    </td>
-
-                    {/* Difficulty */}
-                    <td className="whitespace-nowrap w-16 text-center">
-                      {getDifficultyBadge(prob.difficulty)}
-                    </td>
-
-                    {/* Topics */}
-                    <td className="w-28">
-                      {showTags && prob.tags?.length > 0 ? (
-                        <div className="flex flex-wrap gap-1 max-w-[110px]">
-                          {prob.tags.slice(0, 2).map((t) => (
-                            <TagBadge key={t.id} name={t.name} color={t.color} compact className="max-w-[80px]" />
-                          ))}
-                          {prob.tags.length > 2 && (
-                            <span className="text-[10px] text-slate-500 self-center">
-                              +{prob.tags.length - 2}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-600">—</span>
+                          <FileText className="h-3.5 w-3.5" />
+                        </Link>
                       )}
-                    </td>
 
-                    {/* Companies */}
-                    <td className="hidden md:table-cell w-24">
-                      <div className="flex flex-wrap gap-1 max-w-[96px]">
-                        {prob.companies?.slice(0, 2).map((c) => (
-                          <span
-                            key={c.id}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950/40 text-indigo-300 border border-indigo-900/50 truncate max-w-[68px]"
-                            title={c.name}
-                          >
-                            {c.name}
-                          </span>
+                      {prob.is_premium && (
+                        <span
+                          className="text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold border shrink-0"
+                          style={{
+                            backgroundColor: 'var(--warning-soft)',
+                            color: 'var(--warning)',
+                            borderColor: 'var(--warning-border)',
+                          }}
+                          title="LeetCode Premium"
+                        >
+                          PRO
+                        </span>
+                      )}
+
+                      <BookmarkButton
+                        problemId={prob.id}
+                        bookmarked={prob.is_bookmarked}
+                        className="p-1 rounded shrink-0"
+                      />
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap text-center">{getDifficultyBadge(prob.difficulty)}</td>
+
+                  <td>
+                    {showTags && prob.tags?.length > 0 ? (
+                      <div className="flex flex-wrap gap-1 max-w-[120px]">
+                        {prob.tags.slice(0, 2).map((t) => (
+                          <TagBadge key={t.id} name={t.name} color={t.color} compact className="max-w-[85px]" />
                         ))}
-                        {prob.companies?.length > 2 && (
-                          <span className="text-[10px] text-slate-500 self-center">
-                            +{prob.companies.length - 2}
+                        {prob.tags.length > 2 && (
+                          <span className="text-[10px] font-mono self-center" style={{ color: 'var(--text-muted)' }}>
+                            +{prob.tags.length - 2}
                           </span>
                         )}
                       </div>
-                    </td>
+                    ) : (
+                      <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>—</span>
+                    )}
+                  </td>
 
-                    {/* Leitner Box */}
-                    <td className="whitespace-nowrap w-16 text-center">
-                      {getBoxBadge(box, nextReview)}
-                    </td>
-
-                    {/* Solved Count */}
-                    <td className="whitespace-nowrap hidden sm:table-cell w-12 text-center text-xs text-slate-400">
-                      {progress?.times_solved ? `${progress.times_solved}×` : '0×'}
-                    </td>
-
-                    {/* Status Badge */}
-                    <td className="whitespace-nowrap w-20 text-center">
-                      {getStatusBadge(status)}
-                    </td>
-
-                    {/* Inline Action Buttons */}
-                    <td
-                      className="text-right pr-2 whitespace-nowrap w-36"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        {(prob.leetcode_url || prob.source_url) && (
-                          <motion.a
-                            whileTap={{ scale: 0.88 }}
-                            href={prob.leetcode_url || prob.source_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 transition-all cursor-pointer shrink-0"
-                            title="Practice on LeetCode"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                            <span>LeetCode</span>
-                          </motion.a>
-                        )}
-                        <motion.button
-                          whileTap={{ scale: 0.88 }}
-                          onClick={() => onQuickUpdateStatus(prob.id, 'SOLVED', status)}
-                          className={`p-1.5 rounded-lg transition-all shrink-0 ${
-                            status === 'SOLVED'
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : 'text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10'
-                          }`}
-                          title={status === 'SOLVED' ? 'Unmark Solved' : 'Mark Solved (Advance Box)'}
+                  <td className="hidden md:table-cell">
+                    <div className="flex flex-wrap gap-1 max-w-[110px]">
+                      {prob.companies?.slice(0, 2).map((c) => (
+                        <span
+                          key={c.id}
+                          className="text-[10px] font-mono px-1.5 py-0.5 rounded border truncate max-w-[72px]"
+                          style={{
+                            backgroundColor: 'var(--bg-subtle)',
+                            color: 'var(--text-secondary)',
+                            borderColor: 'var(--border-subtle)',
+                          }}
+                          title={c.name}
                         >
-                          <Check className="h-4 w-4" />
-                        </motion.button>
-                        <motion.button
-                          whileTap={{ scale: 0.88 }}
-                          onClick={() => onQuickUpdateStatus(prob.id, 'NEEDS_REVISIT', status)}
-                          className={`p-1.5 rounded-lg transition-all shrink-0 ${
-                            status === 'NEEDS_REVISIT'
-                              ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                              : 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
-                          }`}
-                          title={
-                            status === 'NEEDS_REVISIT'
-                              ? 'Unmark Needs Revisit'
-                              : 'Mark Needs Revisit (Reset Box)'
-                          }
+                          {c.name}
+                        </span>
+                      ))}
+                      {prob.companies?.length > 2 && (
+                        <span className="text-[10px] font-mono self-center" style={{ color: 'var(--text-muted)' }}>
+                          +{prob.companies.length - 2}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
+                  <td className="whitespace-nowrap text-center">{getBoxBadge(box, nextReview)}</td>
+
+                  <td className="whitespace-nowrap hidden sm:table-cell text-center font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    {progress?.times_solved ? `${progress.times_solved}×` : '0×'}
+                  </td>
+
+                  <td className="whitespace-nowrap text-center">{getStatusBadge(status)}</td>
+
+                  <td className="text-right pr-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-end gap-1">
+                      {(prob.leetcode_url || prob.source_url) && (
+                        <a
+                          href={prob.leetcode_url || prob.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer shrink-0"
+                          style={{
+                            backgroundColor: 'var(--bg-subtle)',
+                            color: 'var(--text-primary)',
+                            borderColor: 'var(--border-default)',
+                          }}
+                          title="Practice on LeetCode"
                         >
-                          <RotateCcw className="h-4 w-4" />
-                        </motion.button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </AnimatePresence>
+                          <ExternalLink className="h-3 w-3" />
+                          <span>LeetCode</span>
+                        </a>
+                      )}
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => onQuickUpdateStatus(prob.id, 'SOLVED', status)}
+                        className="p-1.5 rounded-md border transition-colors shrink-0 cursor-pointer"
+                        style={{
+                          backgroundColor: status === 'SOLVED' ? 'var(--success-soft)' : 'transparent',
+                          color: status === 'SOLVED' ? 'var(--success)' : 'var(--text-muted)',
+                          borderColor: status === 'SOLVED' ? 'var(--success-border)' : 'transparent',
+                        }}
+                        title={status === 'SOLVED' ? 'Unmark Solved' : 'Mark Solved (Advance Box)'}
+                      >
+                        <Check className="h-4 w-4" />
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => onQuickUpdateStatus(prob.id, 'NEEDS_REVISIT', status)}
+                        className="p-1.5 rounded-md border transition-colors shrink-0 cursor-pointer"
+                        style={{
+                          backgroundColor: status === 'NEEDS_REVISIT' ? 'var(--danger-soft)' : 'transparent',
+                          color: status === 'NEEDS_REVISIT' ? 'var(--danger)' : 'var(--text-muted)',
+                          borderColor: status === 'NEEDS_REVISIT' ? 'var(--danger-border)' : 'transparent',
+                        }}
+                        title={status === 'NEEDS_REVISIT' ? 'Unmark Needs Revisit' : 'Mark Needs Revisit (Reset Box)'}
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                      </motion.button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination Footer */}
-      <div className="flex items-center justify-between px-5 py-3 border-t border-white/[0.06] bg-black/20 text-xs text-slate-400">
+      <div
+        className="flex items-center justify-between px-5 py-3 border-t text-xs font-mono"
+        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+      >
         <div>
-          Page <span className="text-white font-semibold">{page}</span> of{' '}
-          <span className="text-white font-semibold">{totalPages}</span>
+          Page <strong style={{ color: 'var(--text-primary)' }}>{page}</strong> of{' '}
+          <strong style={{ color: 'var(--text-primary)' }}>{totalPages}</strong>
         </div>
         <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
-            className="p-1.5 rounded-lg border border-white/[0.08] hover:bg-white/[0.04] text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+            className="p-1.5 rounded-md border disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-2 font-medium text-slate-300">
+          <span className="px-2 font-semibold" style={{ color: 'var(--text-primary)' }}>
             {page} / {totalPages}
           </span>
           <button
+            type="button"
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages}
-            className="p-1.5 rounded-lg border border-white/[0.08] hover:bg-white/[0.04] text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+            className="p-1.5 rounded-md border disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
           >
             <ChevronRight className="h-4 w-4" />
           </button>

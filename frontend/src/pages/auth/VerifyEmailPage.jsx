@@ -50,9 +50,9 @@ export default function VerifyEmailPage() {
       const res = await resendVerification(email);
       setSuccess(
         res.message ||
-        (res.verification_email_sent
-          ? 'Verification email sent. Please check your inbox.'
-          : 'If an account with that email exists, a verification email has been sent.')
+          (res.verification_email_sent
+            ? 'Verification email sent. Please check your inbox.'
+            : 'If an account with that email exists, a verification email has been sent.')
       );
     } catch (err) {
       setError(extractError(err));
@@ -65,22 +65,24 @@ export default function VerifyEmailPage() {
     <AuthLayout subtitle="Verify your email address">
       {token ? (
         <>
-          <h2 className="text-xl font-bold text-white mb-1">Verifying your email…</h2>
-          <p className="text-sm text-slate-400 mb-6">
+          <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mb-1">
+            Verifying your email…
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] mb-6">
             {submitting ? 'Please wait a moment.' : 'Processing your verification link.'}
           </p>
           <ErrorBanner message={error} />
           <SuccessBanner message={success} />
           {success && (
-            <div className="mt-4 text-sm text-slate-300">
-              <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+            <div className="mt-4 text-sm text-[var(--text-primary)]">
+              <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
                 Go to Sign In →
               </Link>
             </div>
           )}
           {error && !success && (
             <form onSubmit={handleResend} className="mt-6 space-y-4">
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-[var(--text-secondary)]">
                 Request a new verification link below, then check your inbox.
               </p>
               <Field
@@ -99,8 +101,10 @@ export default function VerifyEmailPage() {
         </>
       ) : (
         <>
-          <h2 className="text-xl font-bold text-white mb-1">Didn't get your link?</h2>
-          <p className="text-sm text-slate-400 mb-6">
+          <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mb-1">
+            Didn't get your link?
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)] mb-6">
             Enter your email to receive a new verification link.
           </p>
           <ErrorBanner message={error} />
@@ -117,14 +121,16 @@ export default function VerifyEmailPage() {
                 required
                 autoComplete="email"
               />
-              <SubmitButton disabled={submitting}>{submitting ? 'Sending…' : 'Send Verification Email'}</SubmitButton>
+              <SubmitButton disabled={submitting}>
+                {submitting ? 'Sending…' : 'Send Verification Email'}
+              </SubmitButton>
             </form>
           )}
         </>
       )}
 
-      <div className="mt-6 text-center text-sm text-slate-400">
-        <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+      <div className="mt-6 text-center text-xs text-[var(--text-secondary)]">
+        <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
           Back to sign in
         </Link>
       </div>

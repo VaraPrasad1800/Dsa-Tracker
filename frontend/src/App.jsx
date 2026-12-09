@@ -1,7 +1,7 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { TagProvider } from './context/TagContext';
@@ -11,6 +11,7 @@ import ReminderBanner from './components/ReminderBanner';
 import MobileNav from './components/common/MobileNav';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { AppToaster, toast } from './components/common/Toast';
+import { EASE_OUT } from './components/common/MotionPrimitives';
 
 import ProblemsPage from './pages/ProblemsPage';
 import CompaniesPage from './pages/CompaniesPage';
@@ -36,6 +37,13 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: 1000 * 60 * 2,
+      retry: (failureCount, error) => {
+        const status = error?.response?.status;
+        if (status === 401 || status === 403 || status === 404 || status === 429) {
+          return false;
+        }
+        return failureCount < 1;
+      },
     },
   },
 });
@@ -61,13 +69,12 @@ function NavigateToLogin() {
   return null;
 }
 
-// Page transition wrapper
 const pageVariants = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -4 },
 };
-const pageTransition = { duration: 0.22, ease: [0.4, 0, 0.2, 1] };
+const pageTransition = { duration: 0.24, ease: EASE_OUT };
 
 function PageWrapper({ children }) {
   return (
@@ -99,10 +106,9 @@ function AppLayout() {
 
   const dueCount = dueData?.due_today_count || 0;
 
-  // Show streak milestone toasts
   useEffect(() => {
     if (dueData?.current_streak && dueData.current_streak > 0 && dueData.current_streak % 7 === 0) {
-      toast.success(`🔥 ${dueData.current_streak}-day streak! Keep it up!`);
+      toast.success(`${dueData.current_streak}-day streak reached!`);
     }
   }, [dueData?.current_streak]);
 
@@ -117,47 +123,45 @@ function AppLayout() {
 
   return (
     <div
-      className="min-h-screen flex"
-      style={{ background: 'var(--bg-primary)' }}
+      className="min-h-[100dvh] flex"
+      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
-      {/* Sidebar Navigation */}
       <Navbar
         dueCount={dueCount}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
       />
 
-      {/* Main content — dynamically shares flex width with sticky sidebar */}
-      <div className="flex-1 flex flex-col min-h-screen min-w-0 transition-all duration-300">
-        {/* Reminder Banner */}
+      <div className="flex-1 flex flex-col min-h-[100dvh] min-w-0">
         <ReminderBanner
           dueCount={dueCount}
           onStartReview={() => navigate('/today-review')}
         />
 
-        {/* Content Area */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-6 pb-20 lg:pb-6">
-          <AnimatePresence mode="wait">
-            <PageWrapper key={location.pathname}>
-              <Outlet />
-            </PageWrapper>
-          </AnimatePresence>
+        <main className="flex-1 px-4 sm:px-6 lg:px-10 pb-24 lg:pb-10">
+          <div className="max-w-[1380px] mx-auto w-full">
+            <AnimatePresence mode="wait">
+              <PageWrapper key={location.pathname}>
+                <Outlet />
+              </PageWrapper>
+            </AnimatePresence>
+          </div>
         </main>
 
-        {/* Footer */}
         <footer
-          className="py-4 text-center text-xs pb-20 lg:pb-4 border-t"
-          style={{ borderColor: 'rgba(255,255,255,0.04)', color: '#334155' }}
+          className="py-5 px-6 lg:px-10 pb-24 lg:pb-6 border-t text-xs flex flex-col sm:flex-row items-center justify-between gap-2"
+          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
         >
-          DSA Tracker • Leitner SRS + AI Study Planning • Django & React
+          <span className="font-mono tracking-wide uppercase text-[11px]">
+            DSA Tracker · Leitner Spaced Repetition Ledger
+          </span>
+          <span className="text-[11px]">
+            Press <kbd className="ds-kbd mx-0.5">/</kbd> to search · <kbd className="ds-kbd mx-0.5">?</kbd> for shortcuts
+          </span>
         </footer>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileNav
-        dueCount={dueCount}
-      />
+      <MobileNav dueCount={dueCount} />
 
-      {/* Keyboard Shortcuts Modal */}
       <KeyboardShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
@@ -260,9 +264,7 @@ function StudyPlanRoute() {
 
 function RouteErrorBoundary({ children }) {
   const location = useLocation();
-  return (
-    <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>
-  );
+  return <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>;
 }
 
 function MainRoutes() {
@@ -306,19 +308,21 @@ function MainRoutes() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <TagProvider>
-              <BrowserRouter>
-                <NavigateToLogin />
-                <MainRoutes />
-                <AppToaster />
-              </BrowserRouter>
-            </TagProvider>
-          </AuthProvider>
-        </QueryClientProvider>
-      </ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <TagProvider>
+                <BrowserRouter>
+                  <NavigateToLogin />
+                  <MainRoutes />
+                  <AppToaster />
+                </BrowserRouter>
+              </TagProvider>
+            </AuthProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

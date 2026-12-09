@@ -1,14 +1,14 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ShieldCheck, AlertCircle, ArrowRight, BookOpen, Layers } from 'lucide-react';
+import { ArrowRight, BookOpen, Layers } from 'lucide-react';
 import { extendedAnalyticsApi } from '../../api/client';
 
-const MASTERY_COLORS = {
-  Mastered: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
-  Strong: 'bg-teal-500/20 text-teal-400 border-teal-500/30',
-  Practicing: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
-  Familiar: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
-  Beginner: 'bg-slate-800 text-slate-400 border-white/5',
+const MASTERY_STYLE = {
+  Mastered: { bg: 'var(--success-soft)', color: 'var(--success)', border: 'var(--success-border)' },
+  Strong: { bg: 'var(--info-soft)', color: 'var(--info)', border: 'var(--info-border)' },
+  Practicing: { bg: 'var(--accent-soft)', color: 'var(--accent)', border: 'var(--accent-border)' },
+  Familiar: { bg: 'var(--warning-soft)', color: 'var(--warning)', border: 'var(--warning-border)' },
+  Beginner: { bg: 'var(--bg-subtle)', color: 'var(--text-muted)', border: 'var(--border-subtle)' },
 };
 
 export default function MasteryAndRevision({ onSelectTopic, onSelectProblem }) {
@@ -34,106 +34,120 @@ export default function MasteryAndRevision({ onSelectTopic, onSelectProblem }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Topic Mastery Levels */}
-      <div className="bg-slate-900/60 backdrop-blur-md rounded-3xl p-6 border border-white/[0.08] space-y-4">
+      <div className="ds-card rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-indigo-400" />
-            <h2 className="text-base font-bold text-white">Algorithmic Topic Mastery</h2>
+            <Layers className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <h2 className="font-display text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+              Algorithmic Topic Mastery
+            </h2>
           </div>
-          <span className="text-xs text-slate-400">{topics.length} Topics Tracked</span>
+          <span className="ds-eyebrow text-[10px]">{topics.length} Topics</span>
         </div>
 
-        <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+        <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
           {topics.length === 0 ? (
-            <div className="text-slate-500 text-xs py-8 text-center">No topic data yet</div>
+            <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>
+              No topic data yet
+            </div>
           ) : (
-            topics.map((t) => (
-              <div
-                key={t.id}
-                onClick={() => onSelectTopic && onSelectTopic(t.name)}
-                className="p-3.5 rounded-2xl bg-slate-950/60 border border-white/[0.04] hover:border-indigo-500/30 transition cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-white text-xs">{t.name}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                        MASTERY_COLORS[t.mastery_level] || MASTERY_COLORS.Beginner
-                      }`}
-                    >
-                      {t.mastery_level}
-                    </span>
+            topics.map((t) => {
+              const badge = MASTERY_STYLE[t.mastery_level] || MASTERY_STYLE.Beginner;
+              return (
+                <div
+                  key={t.id}
+                  onClick={() => onSelectTopic && onSelectTopic(t.name)}
+                  className="p-3.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-3 hover:border-[var(--border-strong)]"
+                  style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-xs" style={{ color: 'var(--text-primary)' }}>
+                        {t.name}
+                      </span>
+                      <span
+                        className="px-2 py-0.5 rounded font-mono text-[10px] font-bold border"
+                        style={{ backgroundColor: badge.bg, color: badge.color, borderColor: badge.border }}
+                      >
+                        {t.mastery_level}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono mt-1" style={{ color: 'var(--text-secondary)' }}>
+                      Solved {t.solved}/{t.total} ({t.percentage}%) · {t.medium_hard_solved} Med/Hard
+                    </div>
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-1">
-                    Solved {t.solved} / {t.total} ({t.percentage}%) • {t.medium_hard_solved} Medium/Hard
-                  </div>
-                </div>
 
-                <div className="w-16 text-right">
-                  <div className="text-xs font-bold text-slate-300">{t.percentage}%</div>
-                  <div className="h-1.5 w-full bg-slate-800 rounded-full mt-1 overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-500 rounded-full"
-                      style={{ width: `${Math.min(100, t.percentage)}%` }}
-                    />
+                  <div className="w-20 text-right shrink-0">
+                    <div className="text-xs font-mono font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                      {t.percentage}%
+                    </div>
+                    <div className="h-1.5 w-full rounded-full mt-1 overflow-hidden" style={{ backgroundColor: 'var(--bg-inset)' }}>
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${Math.min(100, t.percentage)}%`, backgroundColor: 'var(--accent)' }}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
 
       {/* Priority Revision Queue */}
-      <div className="bg-slate-900/60 backdrop-blur-md rounded-3xl p-6 border border-white/[0.08] space-y-4">
+      <div className="ds-card rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-amber-400" />
-            <h2 className="text-base font-bold text-white">Smart Revision Queue</h2>
+            <BookOpen className="h-4 w-4" style={{ color: 'var(--warning)' }} />
+            <h2 className="font-display text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+              Smart Revision Queue
+            </h2>
           </div>
-          <span className="text-xs text-amber-400/90 font-medium">
-            {queue.length} Due or Recommended
+          <span className="text-xs font-mono font-semibold" style={{ color: 'var(--warning)' }}>
+            {queue.length} Recommended
           </span>
         </div>
 
-        <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+        <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
           {queue.length === 0 ? (
-            <div className="text-slate-500 text-xs py-8 text-center">
-              All caught up! No overdue cards or revisits in queue.
+            <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>
+              All caught up. No overdue cards or revisits in queue.
             </div>
           ) : (
             queue.map((item, idx) => (
               <div
                 key={`${item.problem_id}-${idx}`}
-                className="p-3.5 rounded-2xl bg-slate-950/60 border border-white/[0.04] flex items-center justify-between gap-3"
+                className="p-3.5 rounded-xl border flex items-center justify-between gap-3"
+                style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 truncate">
                     {item.question_number && (
-                      <span className="font-mono text-indigo-400 font-bold text-xs shrink-0">
+                      <span className="font-mono font-bold text-xs shrink-0" style={{ color: 'var(--accent)' }}>
                         #{item.question_number}
                       </span>
                     )}
-                    <span className="font-semibold text-white text-xs truncate">
+                    <span className="font-semibold text-xs truncate" style={{ color: 'var(--text-primary)' }}>
                       {item.problem_title}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
+                      className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold shrink-0 ${
                         item.difficulty === 'Easy'
-                          ? 'text-emerald-400 bg-emerald-500/10'
+                          ? 'badge-easy'
                           : item.difficulty === 'Medium'
-                          ? 'text-amber-400 bg-amber-500/10'
-                          : 'text-rose-400 bg-rose-500/10'
+                          ? 'badge-medium'
+                          : 'badge-hard'
                       }`}
                     >
                       {item.difficulty}
                     </span>
                   </div>
 
-                  <div className="text-[11px] text-slate-400 mt-1 capitalize">
-                    Reason: <span className="text-slate-300">{item.reason.replace(/_/g, ' ')}</span>
+                  <div className="text-[11px] font-mono mt-1 capitalize" style={{ color: 'var(--text-secondary)' }}>
+                    Reason: <span style={{ color: 'var(--text-primary)' }}>{item.reason.replace(/_/g, ' ')}</span>
                     {item.leitner_box && (
-                      <span className="ml-2 text-indigo-400 font-medium">
+                      <span className="ml-2 font-semibold" style={{ color: 'var(--accent)' }}>
                         (Box {item.leitner_box})
                       </span>
                     )}
@@ -142,8 +156,14 @@ export default function MasteryAndRevision({ onSelectTopic, onSelectProblem }) {
 
                 {onSelectProblem && (
                   <button
+                    type="button"
                     onClick={() => onSelectProblem(item.problem_id)}
-                    className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-indigo-400 transition shrink-0"
+                    className="p-2 rounded-lg border transition-colors cursor-pointer shrink-0 hover:border-[var(--accent)]"
+                    style={{
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-default)',
+                      color: 'var(--accent)',
+                    }}
                     title="Practice Now"
                   >
                     <ArrowRight className="h-4 w-4" />

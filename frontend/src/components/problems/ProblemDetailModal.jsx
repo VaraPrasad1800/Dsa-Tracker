@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   X,
   ExternalLink,
@@ -15,9 +15,7 @@ import {
   Pause,
   RotateCw,
   Sparkles,
-  Link as LinkIcon,
   Tag as TagIcon,
-  Building2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { progressApi } from '../../api/client';
@@ -25,6 +23,7 @@ import CodeEditor from './CodeEditor';
 import TagBadge from '../common/TagBadge';
 import BookmarkButton from '../common/BookmarkButton';
 import { useTags } from '../../context/TagContext';
+import { EASE_OUT } from '../common/MotionPrimitives';
 
 export default function ProblemDetailModal({ problem, onClose, onSaveProgress, onSolve }) {
   const [status, setStatus] = useState('UNSOLVED');
@@ -34,7 +33,7 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const timerTickRef = useRef(Date.now());
-  const [activeSubTab, setActiveSubTab] = useState(problem?.description ? 'statement' : 'notes'); // 'statement' | 'notes' | 'history' | 'related'
+  const [activeSubTab, setActiveSubTab] = useState(problem?.description ? 'statement' : 'notes');
   const [historyData, setHistoryData] = useState(null);
   const [saving, setSaving] = useState(false);
   const { showTags } = useTags();
@@ -138,33 +137,37 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-sm overflow-y-auto"
+      onClick={onClose}
+    >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        initial={{ opacity: 0, scale: 0.97, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-4xl glass-modal rounded-3xl border border-white/[0.08] shadow-2xl overflow-hidden my-4 max-h-[92vh] flex flex-col"
+        exit={{ opacity: 0, scale: 0.97, y: 8 }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
+        className="relative w-full max-w-4xl ds-modal rounded-2xl overflow-hidden my-4 max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 border-b border-white/[0.07] flex items-start justify-between gap-4 bg-black/30 sticky top-0 z-10">
+        <div className="p-5 sm:p-6 border-b border-[var(--border-default)] flex items-start justify-between gap-4 bg-[var(--bg-subtle)] sticky top-0 z-10">
           <div className="space-y-2 min-w-0">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl sm:text-3xl font-black text-indigo-400 font-mono tracking-tight">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-xl sm:text-2xl font-bold text-[var(--accent)] font-mono tracking-tight tabular-nums">
                 #{problem.question_number || problem.leetcode_id}
               </span>
-              <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${getDiffBadgeClass(problem.difficulty)}`}>
+              <span className={`px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md ${getDiffBadgeClass(problem.difficulty)}`}>
                 {problem.difficulty}
               </span>
-              <span className="text-xs text-slate-400">• {problem.source_platform}</span>
+              <span className="text-xs font-mono text-[var(--text-muted)]">• {problem.source_platform}</span>
               {progress && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+                <span className="text-[11px] px-2.5 py-0.5 rounded-md font-mono font-semibold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)]">
                   Leitner Box {currentBox}
                 </span>
               )}
             </div>
 
-            <h2 className="text-lg sm:text-2xl font-bold text-white flex flex-wrap items-center gap-2 leading-snug">
+            <h2 className="font-display text-lg sm:text-2xl font-bold text-[var(--text-primary)] flex flex-wrap items-center gap-2.5 leading-snug">
               <span>{problem.title}</span>
 
               {(problem.leetcode_url || problem.source_url) && (
@@ -172,24 +175,24 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
                   href={problem.leetcode_url || problem.source_url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`inline-flex items-center gap-1 text-xs font-normal transition-colors ${
+                  className={`inline-flex items-center gap-1 text-xs font-medium no-underline transition-colors ${
                     problem.is_premium
-                      ? 'text-amber-400 hover:text-amber-300'
-                      : 'text-slate-400 hover:text-indigo-400'
+                      ? 'text-[var(--warning)] hover:underline'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--accent)]'
                   }`}
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  {problem.is_premium ? 'LeetCode Premium' : 'LeetCode'}
+                  <span>{problem.is_premium ? 'LeetCode Premium' : 'LeetCode'}</span>
                 </a>
               )}
 
               {problem.solution_api_url && (
                 <Link
                   to={`/problems/${problem.id}/solution`}
-                  className="inline-flex items-center gap-1 text-xs font-normal transition text-indigo-400 hover:text-indigo-300"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline no-underline"
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  Solution Guide
+                  <span>Solution Guide</span>
                 </Link>
               )}
 
@@ -198,7 +201,7 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
                   href={problem.leetcode_url || problem.source_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-500 hover:to-purple-500 shadow-md transition-all ml-1 cursor-pointer"
+                  className="btn-primary py-1 px-2.5 text-xs ml-0.5 no-underline"
                   title="Practice this problem on LeetCode"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -215,7 +218,7 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
               {problem.companies?.map((c) => (
                 <span
                   key={c.id}
-                  className="text-[10px] px-2 py-0.5 rounded bg-indigo-950/40 text-indigo-300 border border-indigo-900/50"
+                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)]"
                 >
                   {c.name}
                 </span>
@@ -227,11 +230,13 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
             <BookmarkButton
               problemId={problem.id}
               bookmarked={problem.is_bookmarked}
-              className="p-1.5 rounded-xl text-slate-400 hover:bg-white/5"
+              className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
             />
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+              className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              aria-label="Close modal"
             >
               <X className="h-5 w-5" />
             </button>
@@ -239,22 +244,25 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-[var(--bg-surface)]">
           {/* Quick Actions Panel */}
-          <div className="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-white/[0.06]">
+          <div className="ds-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+              <div className="ds-eyebrow text-[10px] mb-1">
                 Leitner Status & Consistency
               </div>
-              <div className="text-sm text-slate-200 flex flex-wrap items-center gap-3">
+              <div className="text-sm text-[var(--text-secondary)] flex flex-wrap items-center gap-3">
                 <span>
-                  Status: <strong className="text-white">{status}</strong>
+                  Status: <strong className="font-mono text-[var(--text-primary)]">{status}</strong>
                 </span>
                 <span>
-                  Times Solved: <strong className="text-indigo-400">{progress?.times_solved || 0}</strong>
+                  Times Solved:{' '}
+                  <strong className="font-mono text-[var(--accent)] tabular-nums">
+                    {progress?.times_solved || 0}
+                  </strong>
                 </span>
                 {nextReview && (
-                  <span className="text-xs text-indigo-400 flex items-center gap-1">
+                  <span className="text-xs font-mono text-[var(--info)] flex items-center gap-1">
                     <Clock className="h-3 w-3" /> Next review: {new Date(nextReview).toLocaleDateString()}
                   </span>
                 )}
@@ -262,41 +270,42 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
             </div>
 
             {/* Status Buttons */}
-            <div className="flex items-center gap-2">
-              <motion.button
-                whileTap={{ scale: 0.94 }}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
                 onClick={() => handleUpdateStatus(status === 'SOLVED' ? 'UNSOLVED' : 'SOLVED')}
                 disabled={saving}
-                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
                   status === 'SOLVED'
-                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+                    ? 'btn-secondary py-2 px-3.5 text-xs'
+                    : 'bg-[var(--success)] text-white border-transparent shadow-sm hover:opacity-90'
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>{status === 'SOLVED' ? 'Unmark Solved' : 'Mark Solved'}</span>
-                <kbd className="ml-1 px-1 bg-black/20 rounded text-[10px]">S</kbd>
-              </motion.button>
+                <kbd className="ds-kbd ml-0.5">S</kbd>
+              </button>
 
-              <motion.button
-                whileTap={{ scale: 0.94 }}
+              <button
+                type="button"
                 onClick={() => handleUpdateStatus(status === 'NEEDS_REVISIT' ? 'UNSOLVED' : 'NEEDS_REVISIT')}
                 disabled={saving}
-                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl transition-all ${
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
                   status === 'NEEDS_REVISIT'
-                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                    : 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-[0_0_12px_rgba(244,63,94,0.3)]'
+                    ? 'btn-secondary py-2 px-3.5 text-xs'
+                    : 'bg-[var(--danger-soft)] text-[var(--danger)] border-[var(--danger-border)] hover:opacity-90'
                 }`}
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{status === 'NEEDS_REVISIT' ? 'Unmark Revisit' : 'Needs Revisit'}</span>
-                <kbd className="ml-1 px-1 bg-black/20 rounded text-[10px]">R</kbd>
-              </motion.button>
+                <kbd className="ds-kbd ml-0.5">R</kbd>
+              </button>
 
               <button
+                type="button"
                 onClick={() => handleUpdateStatus('SKIPPED')}
                 disabled={saving}
-                className="flex items-center gap-1 px-3 py-2 bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 text-xs font-medium rounded-xl transition-colors border border-white/[0.05]"
+                className="btn-secondary py-2 px-3 text-xs"
               >
                 <MinusCircle className="h-3.5 w-3.5" />
                 <span>Skip</span>
@@ -305,25 +314,23 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
           </div>
 
           {/* Stopwatch Timer */}
-          <div className="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-white/[0.06]">
+          <div className="ds-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div
-                className={`p-2.5 rounded-xl border ${
+                className={`p-2.5 rounded-lg border ${
                   timerRunning
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                    : 'bg-white/[0.03] border-white/[0.06] text-slate-400'
+                    ? 'bg-[var(--success-soft)] border-[var(--success-border)] text-[var(--success)]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-default)] text-[var(--text-muted)]'
                 }`}
               >
                 <Clock className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">
-                  Practice Stopwatch
-                </div>
-                <div className="font-mono text-2xl font-extrabold text-white tabular-nums flex items-center gap-2">
+                <div className="ds-eyebrow text-[10px] mb-0.5">Practice Stopwatch</div>
+                <div className="font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums flex items-center gap-2">
                   <span>{formatTimer()}</span>
                   {timerRunning && (
-                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="inline-block h-2 w-2 rounded-full bg-[var(--success)] animate-pulse" />
                   )}
                 </div>
               </div>
@@ -331,23 +338,21 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setTimerRunning((r) => !r)}
-                className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl transition-all ${
-                  timerRunning
-                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-                    : 'btn-primary'
-                }`}
+                className={timerRunning ? 'btn-secondary py-2 px-3.5 text-xs' : 'btn-primary py-2 px-4 text-xs'}
               >
                 {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 <span>{timerRunning ? 'Pause' : 'Start Timer'}</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setTimerRunning(false);
                   setTimerSeconds(0);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 text-xs font-medium rounded-xl transition border border-white/[0.05]"
+                className="btn-secondary py-2 px-3 text-xs"
                 title="Reset timer"
               >
                 <RotateCw className="h-3.5 w-3.5" />
@@ -357,74 +362,52 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
           </div>
 
           {/* Sub Navigation Tabs */}
-          <div className="flex items-center gap-2 border-b border-white/[0.07] pb-2">
-            <button
-              onClick={() => setActiveSubTab('statement')}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
-                activeSubTab === 'statement'
-                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <FileText className="h-3.5 w-3.5" /> Problem Statement
-            </button>
-
-            <button
-              onClick={() => setActiveSubTab('notes')}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
-                activeSubTab === 'notes'
-                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Code className="h-3.5 w-3.5" /> Solution Notes & Code
-            </button>
-
-            <button
-              onClick={() => setActiveSubTab('related')}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
-                activeSubTab === 'related'
-                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" /> Related Patterns
-            </button>
-
-            <button
-              onClick={() => setActiveSubTab('history')}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
-                activeSubTab === 'history'
-                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <History className="h-3.5 w-3.5" /> Review Transitions
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-default)] pb-2.5">
+            {[
+              { id: 'statement', icon: FileText, label: 'Problem Statement' },
+              { id: 'notes', icon: Code, label: 'Solution Notes & Code' },
+              { id: 'related', icon: Sparkles, label: 'Related Patterns' },
+              { id: 'history', icon: History, label: 'Review Transitions' },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeSubTab === tab.id;
+              return (
+                <button
+                  type="button"
+                  key={tab.id}
+                  onClick={() => setActiveSubTab(tab.id)}
+                  className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Sub Tab: Problem Statement */}
           {activeSubTab === 'statement' && (
-            <div className="space-y-4 text-sm text-slate-200 leading-relaxed">
-              {/* Description */}
-              <div className="p-4 rounded-2xl bg-black/30 border border-white/[0.06] space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Description
-                </h4>
-                <div className="whitespace-pre-line text-slate-300 text-xs sm:text-sm">
+            <div className="space-y-4 text-sm text-[var(--text-primary)] leading-relaxed">
+              <div className="p-4 rounded-xl ds-panel space-y-2">
+                <h4 className="ds-eyebrow">Description</h4>
+                <div className="whitespace-pre-line text-[var(--text-primary)] text-xs sm:text-sm leading-relaxed">
                   {problem.description || 'No description provided.'}
                 </div>
               </div>
 
-              {/* Examples */}
               {problem.examples && problem.examples.length > 0 && (
-                <div className="p-4 rounded-2xl bg-black/30 border border-white/[0.06] space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Examples
-                  </h4>
+                <div className="p-4 rounded-xl ds-panel space-y-2">
+                  <h4 className="ds-eyebrow">Examples</h4>
                   <div className="space-y-2">
                     {problem.examples.map((ex, idx) => (
-                      <div key={idx} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] font-mono text-xs text-slate-300 whitespace-pre-wrap">
+                      <div
+                        key={idx}
+                        className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] font-mono text-xs text-[var(--text-primary)] whitespace-pre-wrap"
+                      >
                         {typeof ex === 'string' ? ex : JSON.stringify(ex, null, 2)}
                       </div>
                     ))}
@@ -432,13 +415,10 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
                 </div>
               )}
 
-              {/* Constraints */}
               {problem.constraints && problem.constraints.length > 0 && (
-                <div className="p-4 rounded-2xl bg-black/30 border border-white/[0.06] space-y-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Constraints
-                  </h4>
-                  <ul className="list-disc list-inside space-y-1 text-xs font-mono text-slate-400">
+                <div className="p-4 rounded-xl ds-panel space-y-2">
+                  <h4 className="ds-eyebrow">Constraints</h4>
+                  <ul className="list-disc list-inside space-y-1 text-xs font-mono text-[var(--text-secondary)]">
                     {problem.constraints.map((c, idx) => (
                       <li key={idx} className="leading-relaxed">
                         {typeof c === 'string' ? c : JSON.stringify(c)}
@@ -454,22 +434,24 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
           {activeSubTab === 'notes' && (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
-                  <span>Approach, Time & Space Complexity, Mistakes Made</span>
-                  <span className="text-[11px] text-slate-500 font-mono">markdown supported</span>
+                <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5 flex items-center justify-between">
+                  <span>Approach, Complexity, Key Insights</span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono lowercase">
+                    markdown supported
+                  </span>
                 </label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Record key intuition, edge cases (e.g. empty array, duplicates), and time complexity O(N log N)..."
+                  placeholder="Record key intuition, edge cases (e.g. empty array, duplicates), and complexity O(N log N)..."
                   rows={4}
-                  className="w-full bg-black/40 border border-white/[0.08] rounded-2xl p-3.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono transition"
+                  className="ds-input font-mono text-xs sm:text-sm p-3.5"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-                  <Code className="h-3.5 w-3.5 text-indigo-400" />
+                <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5 flex items-center gap-1.5">
+                  <Code className="h-3.5 w-3.5 text-[var(--accent)]" />
                   <span>Code Solution Snippet</span>
                 </label>
                 <CodeEditor
@@ -484,6 +466,7 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
 
               <div className="flex justify-end pt-2">
                 <button
+                  type="button"
                   onClick={handleSaveNotesAndCode}
                   disabled={saving}
                   className="btn-primary"
@@ -498,13 +481,11 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
           {/* Sub Tab: Related Patterns */}
           {activeSubTab === 'related' && (
             <div className="space-y-3">
-              <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300 leading-relaxed">
-                <p className="font-semibold mb-1 flex items-center gap-1.5">
+              <div className="p-4 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs text-[var(--text-primary)] leading-relaxed">
+                <p className="font-semibold mb-1 flex items-center gap-1.5 text-[var(--accent)]">
                   <Sparkles className="h-3.5 w-3.5" /> Algorithmic Pattern Association
                 </p>
-                Problems sharing tags (
-                {problem.tags?.map((t) => t.name).join(', ') || 'General DSA'}
-                ) will test similar invariant structures and pointers.
+                Problems sharing tags ({problem.tags?.map((t) => t.name).join(', ') || 'General DSA'}) test similar invariants and traversal mechanics.
               </div>
 
               {problem.tags?.length > 0 ? (
@@ -512,20 +493,20 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
                   {problem.tags.map((tag) => (
                     <div
                       key={tag.id}
-                      className="p-3.5 rounded-xl glass-card border border-white/[0.06] flex items-center justify-between"
+                      className="p-3.5 rounded-xl ds-panel flex items-center justify-between"
                     >
                       <div className="flex items-center gap-2">
-                        <TagIcon className="h-3.5 w-3.5 text-indigo-400" />
-                        <span className="text-xs font-semibold text-slate-200">{tag.name}</span>
+                        <TagIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">{tag.name}</span>
                       </div>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
                         {tag.problem_count || 0} curated problems
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 text-slate-500 text-xs">
+                <div className="text-center py-8 text-[var(--text-muted)] text-xs">
                   No related patterns categorized for this problem yet.
                 </div>
               )}
@@ -540,29 +521,29 @@ export default function ProblemDetailModal({ problem, onClose, onSaveProgress, o
                   {historyData.box_transitions.map((item, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-3.5 rounded-xl glass-card border border-white/[0.06] text-xs"
+                      className="flex items-center justify-between p-3.5 rounded-xl ds-panel text-xs"
                     >
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-bold ${
+                          className={`px-2.5 py-0.5 rounded-md font-mono font-bold border ${
                             item.action === 'SOLVED'
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                              ? 'bg-[var(--success-soft)] text-[var(--success)] border-[var(--success-border)]'
+                              : 'bg-[var(--danger-soft)] text-[var(--danger)] border-[var(--danger-border)]'
                           }`}
                         >
                           {item.action}
                         </span>
-                        <span className="text-slate-300">
-                          Transition: <strong>Box {item.old_box}</strong> →{' '}
-                          <strong className="text-indigo-400">Box {item.new_box}</strong>
+                        <span className="text-[var(--text-secondary)]">
+                          Transition: <strong className="text-[var(--text-primary)]">Box {item.old_box}</strong> →{' '}
+                          <strong className="text-[var(--accent)]">Box {item.new_box}</strong>
                         </span>
                       </div>
-                      <span className="text-slate-500 font-mono">{item.date}</span>
+                      <span className="text-[var(--text-muted)] font-mono tabular-nums">{item.date}</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 text-slate-500 text-xs">
+                <div className="text-center py-8 text-[var(--text-muted)] text-xs">
                   No review transitions recorded yet for this problem.
                 </div>
               )}

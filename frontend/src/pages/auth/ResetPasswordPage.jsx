@@ -38,7 +38,7 @@ export default function ResetPasswordPage() {
       const res = await resetPassword(token, newPassword);
       setSuccess(
         res.message ||
-        'Password reset successful. You can now log in with your new password.'
+          'Password reset successful. You can now log in with your new password.'
       );
     } catch (err) {
       setError(extractError(err));
@@ -49,15 +49,17 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout subtitle="Set a new password">
-      <h2 className="text-xl font-bold text-white mb-1">Reset Password</h2>
-      <p className="text-sm text-slate-400 mb-6">Choose a strong, new password for your account.</p>
+      <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mb-1">Reset Password</h2>
+      <p className="text-sm text-[var(--text-secondary)] mb-6">
+        Choose a strong, new password for your account.
+      </p>
 
       <ErrorBanner message={error} />
       <SuccessBanner message={success} />
 
       {success ? (
-        <div className="mt-4 text-sm text-slate-300">
-          <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+        <div className="mt-4 text-sm text-[var(--text-primary)]">
+          <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
             Go to Sign In →
           </Link>
         </div>
@@ -84,12 +86,14 @@ export default function ResetPasswordPage() {
             required
             autoComplete="new-password"
           />
-          <SubmitButton disabled={submitting}>{submitting ? 'Resetting…' : 'Reset Password'}</SubmitButton>
+          <SubmitButton disabled={submitting}>
+            {submitting ? 'Resetting…' : 'Reset Password'}
+          </SubmitButton>
         </form>
       )}
 
-      <div className="mt-6 text-center text-sm text-slate-400">
-        <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
+      <div className="mt-6 text-center text-xs text-[var(--text-secondary)]">
+        <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
           Back to sign in
         </Link>
       </div>

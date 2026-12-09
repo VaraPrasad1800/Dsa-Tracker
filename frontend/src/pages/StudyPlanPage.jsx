@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { CalendarCheck, Plus, Sparkles, ArrowLeft } from 'lucide-react';
+import { CalendarCheck, ArrowLeft } from 'lucide-react';
 import { studyPlanApi, progressApi } from '../api/client';
 import PlanGeneratorForm from '../components/study_plan/PlanGeneratorForm';
 import PlanProgressMetrics from '../components/study_plan/PlanProgressMetrics';
 import PlanTimelineCalendar from '../components/study_plan/PlanTimelineCalendar';
 import ProblemDetailModal from '../components/problems/ProblemDetailModal';
 import { toast } from '../components/common/Toast';
+import { EASE_OUT } from '../components/common/MotionPrimitives';
 
 export default function StudyPlanPage({ onSolve }) {
   const queryClient = useQueryClient();
@@ -30,7 +31,7 @@ export default function StudyPlanPage({ onSolve }) {
     onSuccess: () => {
       queryClient.invalidateQueries(['active-study-plan']);
       setShowGenerator(false);
-      toast.success('Study plan generated successfully! 🎯');
+      toast.success('Study plan generated');
     },
     onError: (err) => {
       toast.error(err?.response?.data?.detail || 'Failed to generate study plan');
@@ -43,7 +44,7 @@ export default function StudyPlanPage({ onSolve }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['active-study-plan']);
-      toast('Study plan deactivated', { icon: '⏸️' });
+      toast('Study plan archived');
     },
   });
 
@@ -65,8 +66,8 @@ export default function StudyPlanPage({ onSolve }) {
 
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto py-16 text-center text-slate-400">
-        <div className="glass-card rounded-2xl p-12 max-w-md mx-auto space-y-4 skeleton">
+      <div className="max-w-4xl mx-auto py-16">
+        <div className="ds-card rounded-2xl p-12 max-w-md mx-auto space-y-4 skeleton">
           <div className="h-10 w-10 mx-auto rounded-full skeleton" />
           <div className="h-4 w-48 mx-auto rounded skeleton" />
         </div>
@@ -75,25 +76,30 @@ export default function StudyPlanPage({ onSolve }) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto py-6 space-y-8 animate-fadeIn">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-2">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Deterministic Rule-Based Planner</span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <CalendarCheck className="h-7 w-7 text-indigo-400" />
-            Personalized Study Plan Engine
-          </h1>
-
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Automated preparation calendars calibrated to your target interview deadline and daily capacity
-          </p>
+    <div className="py-6 sm:py-8 space-y-8">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
+        className="pb-6 border-b"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="ds-eyebrow flex items-center gap-2 mb-2">
+          <CalendarCheck className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+          <span>Deterministic Curriculum Planner</span>
         </div>
-      </div>
+
+        <h1
+          className="font-display font-bold tracking-tight"
+          style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.65rem)', lineHeight: 1.05 }}
+        >
+          Study Plan Engine
+        </h1>
+
+        <p className="text-sm mt-1.5 max-w-[54ch]" style={{ color: 'var(--text-secondary)' }}>
+          Daily problem schedules calibrated to your target interview deadline and weekly solve capacity.
+        </p>
+      </motion.div>
 
       {activePlan && !showGenerator ? (
         <div className="space-y-6">
@@ -114,8 +120,9 @@ export default function StudyPlanPage({ onSolve }) {
           {activePlan && (
             <div className="max-w-2xl mx-auto mb-4">
               <button
+                type="button"
                 onClick={() => setShowGenerator(false)}
-                className="btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5"
+                className="btn-secondary text-xs px-3 py-1.5"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Back to active plan
               </button>
@@ -129,7 +136,6 @@ export default function StudyPlanPage({ onSolve }) {
         </div>
       )}
 
-      {/* Problem Detail Modal */}
       {selectedProblem && (
         <ProblemDetailModal
           problem={selectedProblem}
